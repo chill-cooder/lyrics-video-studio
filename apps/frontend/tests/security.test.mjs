@@ -20,24 +20,19 @@ process.env.GROQ_API_KEY = "test-only";
 // Load actual TypeScript route/proxy code; substitute cloud side effects only.
 async function load(entry, overrides = {}) {
   const cache = new Map();
-  async function module(id) {
-    if (cache.has(id)) return cache.get(id);
-    let result;
-    if (id.endsWith(".ts") && !overrides[id]) {
-      result = new SourceTextModule(stripTypeScriptTypes(await readFile(id, "utf8")), { identifier: id });
-      cache.set(id, result);
-      await result.link((specifier, parent) => module(specifier.startsWith(".")
-        ? resolve(dirname(parent.identifier), extname(specifier)?specifier:`${specifier}.ts`) : specifier));
-    } else {
-      const exports = overrides[id] || (id.endsWith('.json')?{default:JSON.parse(await readFile(id,'utf8'))}:id === "next/server" ? require(id) : await import(id));
-      result = new SyntheticModule(Object.keys(exports), function () {
-        for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
-      });
-      cache.set(id, result);
-    }
-    return result;
+  // Files that share a dependency ask for it at the same time, so each module is
+  // created once and nothing is linked until the whole graph can be linked together.
+  const module = id => cache.get(id) ?? cache.set(id, create(id)).get(id);
+  async function create(id) {
+    if (id.endsWith(".ts") && !overrides[id]) return new SourceTextModule(stripTypeScriptTypes(await readFile(id, "utf8")), { identifier: id });
+    const exports = overrides[id] || (id.endsWith('.json')?{default:JSON.parse(await readFile(id,'utf8'))}:id === "next/server" ? require(id) : await import(id));
+    return new SyntheticModule(Object.keys(exports), function () {
+      for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
+    });
   }
   const result = await module(resolve(entry));
+  await result.link((specifier, parent) => module(specifier.startsWith(".")
+    ? resolve(dirname(parent.identifier), extname(specifier)?specifier:`${specifier}.ts`) : specifier));
   await result.evaluate();
   return result.namespace;
 }
@@ -272,15 +267,22 @@ test("a public studio opens the editor but keeps every private feature locked", 
     const upload = await load("src/app/api/blob-upload/route.ts", { "@vercel/blob/client": { handleUpload: async () => assert.fail("no side effects") } });
     assert.equal((await upload.POST(request({ type: "blob.generate-client-token", payload: { pathname: PATH } }, { auth: false }))).status, 401);
 
-    const login = await load("src/app/api/login/route.ts"), access = await load("src/app/api/access/route.ts");
+    const access = await load("src/app/api/access/route.ts");
     const get = (path, auth) => request(undefined, { method: "GET", path, auth });
-    assert.ok(passes(open("/api/login")) && passes(open("/api/access")));
-    assert.match(login.GET(get("/api/login", false)).headers.get("www-authenticate"), /Basic/);
-    const signedIn = login.GET(get("/api/login", true));
-    assert.equal(signedIn.status, 303); assert.equal(signedIn.headers.get("location"), "/");
+    assert.ok(passes(open("/api/access")));
+    const secret = "/api/test-only-address";
+    for (const value of [undefined, "", "/api/short", "/", "/api/../x", "/signin-outside-api"]) {
+      if (value === undefined) delete process.env.STUDIO_SIGN_IN_PATH; else process.env.STUDIO_SIGN_IN_PATH = value;
+      for (const path of ["/api/wrong-address", secret, value || "/api/short"].filter(p => p !== "/")) assert.equal(open(path).headers.get("www-authenticate"), null, `${value}: ${path}`);
+    }
+    process.env.STUDIO_SIGN_IN_PATH = secret;
+    assert.match(open(secret).headers.get("www-authenticate"), /Basic/);
+    assert.equal(open("/api/wrong-address").headers.get("www-authenticate"), null);
+    const signedIn = open(secret, { headers });
+    assert.equal(signedIn.status, 303); assert.equal(signedIn.headers.get("location"), "https://studio.example/");
     assert.deepEqual(await access.GET(get("/api/access", false)).json(), { owner: false });
     assert.deepEqual(await access.GET(get("/api/access", true)).json(), { owner: true });
-  } finally { delete process.env.STUDIO_PUBLIC; }
+  } finally { delete process.env.STUDIO_PUBLIC; delete process.env.STUDIO_SIGN_IN_PATH; }
 });
 
 test("cloud export routes reject unauthorized and cross-origin requests before cloud side effects", async () => {

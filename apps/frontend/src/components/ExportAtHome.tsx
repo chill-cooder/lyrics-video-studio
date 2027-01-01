@@ -16,6 +16,5 @@ export default function ExportAtHome() {
       <li>Press <b>Export video</b>. With Colab, the MP4 is saved in your Downloads folder.</li>
     </ol>
     <p className="text-white/70">Your project stays in this tab only. To keep timed lyrics, use <b>Download synced lyrics</b> in the Lyrics panel before you leave.</p>
-    <p><a className={`${link} text-white/70`} href="/api/login" target="_blank" rel="noopener">Owner sign-in</a></p>
   </div>;
 }

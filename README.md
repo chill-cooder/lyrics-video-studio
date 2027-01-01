@@ -52,7 +52,7 @@ For cloud export, run [`apps/renderer/schema.sql`](apps/renderer/schema.sql) in 
 
 The app runs on Vercel with `apps/frontend` as the root directory. Set `STUDIO_PASSWORD` and the variables for the services you use. Without a password, a deployed studio refuses every request.
 
-To let anyone try the editor, also set `STUDIO_PUBLIC=1`. Visitors can edit and preview. Transcription and export still ask for the password, because they run on your accounts and save videos to your computer. Sign in as the owner at `/api/login`.
+To let anyone try the editor, also set `STUDIO_PUBLIC=1`. Visitors can edit and preview. Transcription and export still ask for the password, because they run on your accounts and save videos to your computer. Choose a private address for your own sign-in with `STUDIO_SIGN_IN_PATH`.
 
 This is a studio for one person: everyone with the password shares the same access. Read the [security notes](docs/security.md) before putting it online.
 

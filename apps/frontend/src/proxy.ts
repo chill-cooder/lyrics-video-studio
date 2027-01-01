@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { errorResponse, isPublicStudio, requireStudioAccess } from "./lib/server/security";
+import { errorResponse, isPublicStudio, isSignInPath, requireStudioAccess } from "./lib/server/security";
 
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // Blob's signed completion webhook cannot send browser Basic credentials.
   // The route itself authenticates token issuance and lets the SDK verify callbacks.
   if (path === "/api/blob-upload") return NextResponse.next();
-  // These two only check the login, so they must answer without one.
-  if (path === "/api/login" || path === "/api/access") return NextResponse.next();
+  // Opens the browser's password box, then returns to the studio.
+  if (isSignInPath(path)) return requireStudioAccess(req) ?? NextResponse.redirect(new URL("/", req.url), 303);
+  // This only reports whether the visitor is the owner.
+  if (path === "/api/access") return NextResponse.next();
   // A public studio opens the editor and its own files. Everything else,
   // including every other API and the developer pages, still needs the owner.
   if (isPublicStudio() && ["GET", "HEAD"].includes(req.method) &&
