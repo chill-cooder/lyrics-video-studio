@@ -1,5 +1,7 @@
 # Lyrics Video
 
+[![Tests](https://github.com/redbull990145-blip/lyrics-video-studio/actions/workflows/test.yml/badge.svg)](https://github.com/redbull990145-blip/lyrics-video-studio/actions/workflows/test.yml)
+
 A web studio that turns a song, its cover art and its lyrics into an animated lyric video. Preview it live in the browser, then export it in up to 4K at 60 fps.
 
 ![A lyric video frame: lyrics on the left, moving artwork on the right](docs/images/preview.jpg)
@@ -70,6 +72,10 @@ npm test               # all tests
 npm run test:security  # login, upload and API checks only
 npm run build          # production build, including the export renderer
 ```
+
+## Contributing
+
+Help is welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, and [good first issues](https://github.com/redbull990145-blip/lyrics-video-studio/labels/good%20first%20issue) are a good place to start.
 
 ## Reporting a security problem
 

@@ -6,8 +6,7 @@ import localFont from "next/font/local";
 import type { LyricLine } from "../lib/lyrics";
 import { hasValidWordTiming, holdLastWord } from "../lib/wordTiming";
 import InterludeRow from "./InterludeRow";
-import OutroRow from "./OutroRow";
-import { withInterludes, withOutro, type DisplayLine } from "../lib/interludes";
+import { withInterludes, type DisplayLine } from "../lib/interludes";
 import WordSyncedText, { prepareWordData } from "./WordSyncedText";
 import { computeSpaceAfter, type LineState, type LyricWordData } from "./LyricWord";
 import { DEFAULT_LYRIC_SETTINGS, normalizeLyricScrollSpeed, normalizeLyricScrollStyle, normalizeLyricSyncOffset, normalizeLyricWipeMode, type LyricSettings } from "../lib/lyricSettings";
@@ -99,7 +98,7 @@ const LyricRow = memo(function LyricRow({ data, lineState }: {
             // Every timed fallback stays dim, including previously sung rows.
             color: wordMode && wordTimed && lineState === "static"
               ? "rgba(255,255,255,0.4)" : undefined }}>
-            {line.outro ? <OutroRow text={line.text} start={line.timestamp!} time={time} fontSize={fontSize} reduced={reduced} /> : line.interlude ? <InterludeRow gap={line.interlude} time={time} hits={kicks} hitOffset={kickOffset} fontSize={fontSize} reduced={reduced} active={active} /> : lineState !== "static" && wordMode && wordTimed ? <WordSyncedText nextLineStart={next} reduced={reduced} words={words} spaces={spaces} time={time} lineId={line.id} lineState={lineState} sustainMode={sustainMode} wipeMode={wipeMode} /> : active && effect === "glow" && !reduced ? <span style={{ filter: "drop-shadow(0 0 8px #ffffff88) drop-shadow(0 0 24px #ffffff44)" }}>
+            {line.interlude ? <InterludeRow gap={line.interlude} time={time} hits={kicks} hitOffset={kickOffset} fontSize={fontSize} reduced={reduced} active={active} /> : lineState !== "static" && wordMode && wordTimed ? <WordSyncedText nextLineStart={next} reduced={reduced} words={words} spaces={spaces} time={time} lineId={line.id} lineState={lineState} sustainMode={sustainMode} wipeMode={wipeMode} /> : active && effect === "glow" && !reduced ? <span style={{ filter: "drop-shadow(0 0 8px #ffffff88) drop-shadow(0 0 24px #ffffff44)" }}>
               {timings.map((timing, i) => <React.Fragment key={i}>{i > 0 ? " " : null}<HookWord timing={timing} time={time} /></React.Fragment>)}
             </span> : line.text}
           </span>
@@ -115,7 +114,7 @@ interface Geometry { centers: number[]; tops: number[]; bottoms: number[]; heigh
 
 function LyricSurface({ lines: sungLines, currentTime, audioRef, settings = DEFAULT_LYRIC_SETTINGS, timeOffsetSec = 0, getNow = defaultGetNow, bpm, kicks }: AscendLyricDisplayProps) {
   const interludes = settings.interludeEffect !== false;
-  const lines = useMemo<DisplayLine[]>(() => withOutro(interludes ? withInterludes(sungLines) : sungLines), [sungLines, interludes]);
+  const lines = useMemo<DisplayLine[]>(() => interludes ? withInterludes(sungLines) : sungLines, [sungLines, interludes]);
   const root = useRef<HTMLDivElement>(null);
   const recorder = useRef<LyricDomRecorder | null>(null);
   const [disableHighlightScale, setDisableHighlightScale] = useState(false);
@@ -181,7 +180,7 @@ function LyricSurface({ lines: sungLines, currentTime, audioRef, settings = DEFA
   const rowData = useMemo<LyricRowData[]>(() => lines.map((line, index) => {
     const wordTimed = hasValidWordTiming(line);
     // The next vocal, not an instrumental's row, bounds this line's last word.
-    const next = lines.slice(index + 1).find(later => !later.interlude && !later.outro)?.timestamp ?? null;
+    const next = lines.slice(index + 1).find(later => !later.interlude)?.timestamp ?? null;
     return { line, index, next, wordTimed,
       words: wordTimed ? prepareWordData(sustainMode === "auto" ? holdLastWord(line.words!, next) : line.words!) : [],
       spaces: wordTimed ? computeSpaceAfter(line.text, line.words!) : [] };

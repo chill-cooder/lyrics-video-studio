@@ -1,9 +1,7 @@
 import type { LyricLine } from "./lyrics";
 
 export interface Interlude { start: number; end: number }
-export type DisplayLine = LyricLine & { interlude?: Interlude; outro?: boolean };
-
-export const OUTRO_TEXT = "Subscribe for more";
+export type DisplayLine = LyricLine & { interlude?: Interlude };
 
 /** Shortest instrumental worth marking; a breath between lines is not one. */
 export const MIN_INTERLUDE_S = 5;
@@ -29,14 +27,6 @@ export function findInterludes(lines: readonly LyricLine[]): Interlude[] {
     quiet = Math.max(quiet, vocalEnd(line));
   }
   return found;
-}
-
-/** Close every video on a sign-off row, a moment after the last word is sung. */
-export function withOutro(lines: DisplayLine[]): DisplayLine[] {
-  const sung = lines.filter(line => !line.interlude && line.timestamp !== null && Number.isFinite(line.timestamp) && !NOTES_ONLY.test(line.text));
-  if (!sung.length) return lines;
-  const last = Math.max(...sung.map(vocalEnd));
-  return [...lines, { id: "outro", text: OUTRO_TEXT, timestamp: last + 1.2, outro: true }];
 }
 
 /** Give each instrumental its own row, so the lyrics scroll to it and on from it.
