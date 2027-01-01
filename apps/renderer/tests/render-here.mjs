@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {exportVideo} from '../../frontend/src/lib/exportVideo.ts';
 const [preset = '1080p', depth = '8'] = process.argv.slice(2), root = path.resolve(import.meta.dirname, '../../..'), fixtures = path.join(root, 'docs/composition-verification');
@@ -17,4 +17,12 @@ let result; createInterface({input: child.stdout}).on('line', line => { console.
 await new Promise(resolve => child.on('close', resolve));
 if (!result?.done || result.done.frames !== 30 || !(await fs.stat(output)).size) { console.error('The render failed'); process.exit(1); }
 if (await fs.stat(folder).catch(() => null)) { console.error('The temporary folder was not removed'); process.exit(1); }
+// A valid file can still look wrong, so compare its lyrics with a picture checked by eye.
+if (preset === '1080p' && depth === '8') {
+  const size = '[0:v]select=eq(n\\,20),crop=iw*.45:ih:0:0,scale=640:-2,crop=320:600:100:180,format=gray[a]';
+  const {stderr} = spawnSync('ffmpeg', ['-hide_banner', '-i', output, '-i', path.join(fixtures, 'fixtures/render-lyrics.png'), '-lavfi', size + ';[1:v]format=gray[b];[a][b]ssim', '-frames:v', '1', '-f', 'null', '-'], {encoding: 'utf8'});
+  const match = Number(/All:([\d.]+)/.exec(stderr)?.[1]);
+  console.log(`Lyrics match the checked picture: ${match}`);
+  if (!(match >= .98)) { console.error('The lyrics do not look right. Compare the saved frames with render-lyrics.png.'); process.exit(1); }
+}
 console.log('Saved ' + output);

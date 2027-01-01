@@ -61,7 +61,8 @@ export async function openBrowser({executable = process.env.CHROMIUM_PATH, profi
       if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
       return result.result.value;
     };
-    await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: scale, mobile: false})]);
+    // A computer with animations turned off must still export the same video.
+    await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'no-preference'}]}), send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: scale, mobile: false})]);
     const until = async (expression, what, seconds = 60) => {
       for (const end = Date.now() + seconds * 1000; ;) {
         signal?.throwIfAborted(); if (await evaluate(`Boolean(${expression})`)) return;
