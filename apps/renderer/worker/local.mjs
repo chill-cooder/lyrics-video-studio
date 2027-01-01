@@ -78,7 +78,7 @@ export async function renderLocally({folder, output, onProgress = () => {}, sign
     const gpu = await browser.evaluate(`(async()=>{const e=window.__engine=await __createEngine({post:'./frame/',slots:3,readbacks:3});
       for(let n=1;n/${p.fps}<${p.start};n++)__scene.step(n/${p.fps});return e.gpu;})()`, 900000);
     const partial = path.join(folder, 'output.mp4'), log = await fs.open(path.join(folder, 'ffmpeg.log'), 'w');
-    encoder = spawn('ffmpeg', ffmpegArgs(p, {audio: path.join(folder, 'audio'), output: partial, ...choice}), {windowsHide: true, stdio: ['pipe', 'ignore', log.fd]});
+    encoder = spawn('ffmpeg', ffmpegArgs(p, {audio: path.join(folder, 'audio'), output: partial, local: true, ...choice}), {windowsHide: true, stdio: ['pipe', 'ignore', log.fd]});
     encoder.stdin.on('error', () => {});
     const finished = new Promise((resolve, reject) => { encoder.on('error', reject); encoder.on('close', code => code === 0 ? resolve() : reject(Error('The video encoder stopped. Try 1080p, or update your graphics driver.'))); });
     finished.catch(error => { if (!all.aborted) stop.abort(error); });

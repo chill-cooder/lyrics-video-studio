@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {findChrome, pickEncoder} from '../worker/local.mjs';
 import {browserArgs} from '../worker/browser.mjs';
+import {ffmpegArgs} from '../worker/encode.mjs';
 const p = {width: 1920, height: 1080, fps: 60, depth: 10}, kind = {level: '4.1', tier: 'high', maxKbps: 50000, targetKbps: 37500, quality: 4, preset: 'p5'};
 const video = {gpu: kind, cpu: {...kind, preset: 'veryfast', quality: 14}};
 
@@ -14,6 +15,10 @@ test('the fastest encoder that works is used, and the processor is the last reso
   // Older NVIDIA cards refuse HEVC B-frames but encode well without them.
   const old = await pickEncoder(p, video, async args => args.includes('hevc_nvenc') && args[args.indexOf('-bf') + 1] === '0');
   assert.equal(old.encoder, 'hevc_nvenc'); assert.equal(old.bframes, false);
+});
+test('commands for this computer avoid options that newer FFmpeg versions removed', () => {
+  const job = {...p, name: 'Song', trimStart: 0, start: 0, outputSeconds: 1}, args = local => ffmpegArgs(job, {audio: 'a', output: 'o', encoder: 'libx265', video: kind, local});
+  assert.equal(args(true).includes('-thread_queue_size'), false); assert.equal(args(false).includes('-thread_queue_size'), true);
 });
 test('Chrome is found on each system and a missing one is explained', () => {
   assert.equal(findChrome({PROGRAMFILES: 'C:/Program Files'}, 'win32', file => file.endsWith('chrome.exe')), 'C:/Program Files/Google/Chrome/Application/chrome.exe');

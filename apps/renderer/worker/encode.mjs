@@ -26,9 +26,10 @@ export function encoderArgs(p, {encoder, video, device = 0, card = '', bframes =
     '-rc-lookahead', '16', '-bf', bframes ? '2' : '0', '-profile:v', main10 ? 'main10' : 'main', '-tier', tier, '-level', level,
     '-g', String(gop), '-flags', '+cgop', '-forced-idr', '1'];
 }
-export function ffmpegArgs(p, {audio, output, ...encode}) {
+export function ffmpegArgs(p, {audio, output, local = false, ...encode}) {
   return ['-hide_banner', '-nostdin', '-y', '-f', 'rawvideo', '-pixel_format', p.depth === 10 ? 'p010le' : 'nv12', '-video_size', `${p.width}x${p.height}`, '-framerate', String(p.fps),
-    ...BT709, '-thread_queue_size', '4', '-i', 'pipe:0', '-ss', String(p.trimStart + p.start), '-i', audio, '-map', '0:v', '-map', '1:a:0',
+    ...BT709, // FFmpeg 9 refuses this option here, and a personal computer may have any version.
+    ...(local ? [] : ['-thread_queue_size', '4']), '-i', 'pipe:0', '-ss', String(p.trimStart + p.start), '-i', audio, '-map', '0:v', '-map', '1:a:0',
     ...encoderArgs(p, encode), '-tag:v', 'hvc1', ...BT709, '-sar', '1:1',
     '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-af', 'apad', '-t', String(p.outputSeconds),
     '-metadata', `title=${p.name}`, '-movflags', '+faststart+write_colr', output];
