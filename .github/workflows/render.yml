@@ -31,6 +31,9 @@ jobs:
         shell: bash
         run: if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg -y --no-progress; else sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
       - run: node apps/renderer/tests/render-here.mjs 1080p 8
+      - run: npm ci
+        working-directory: apps/frontend
+      - run: node --no-warnings apps/renderer/tests/studio-export.mjs
       - name: Save a few frames
         if: always()
         shell: bash
