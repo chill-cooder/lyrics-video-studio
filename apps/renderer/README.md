@@ -2,6 +2,15 @@
 
 Turns a frozen project into an HEVC MP4 on a free cloud GPU: Google Colab (one T4) or a private Kaggle notebook (two T4s). Nothing renders on your own computer.
 
+## Set up once
+
+1. Create a free [Supabase](https://supabase.com) project. Open its SQL editor and run [`schema.sql`](schema.sql).
+2. In `apps/frontend`, copy `.env.example` to `.env.local`. Fill in `EXPORT_SUPABASE_URL`, `EXPORT_SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from the project's API settings. Keep the service-role key private.
+3. Choose where videos are made:
+   - **Google Colab** needs Windows with WSL (Ubuntu) and Google's `colab` tool. See [Google Colab](#google-colab) below.
+   - **Kaggle** works on any system. Add `KAGGLE_USERNAME` and `KAGGLE_API_TOKEN` to `.env.local`, then pick **Kaggle GPU** when you export. Its free queue can be long.
+4. Restart `npm run dev`, then press **Export video**.
+
 ## How one export runs
 
 1. The web app freezes the project, uploads its audio, artwork and settings to private storage, and submits one notebook. The notebook carries this renderer inside it (`cloudWorkerSource.json`).

@@ -12,7 +12,7 @@ import {Select} from './ui/select';
 import {encodeCloudExportRequest} from '../lib/cloudExportPayload';
 import {exportSizeLimitMB} from '../lib/exportVideo';
 import {OWNER_ONLY} from '../lib/ownerAccess';
-import OwnerOnlyNotice from './OwnerOnlyNotice';
+import ExportAtHome from './ExportAtHome';
 type Job={id:string;status:string;stage:string;completed:number;frames:number;fps?:number;elapsed?:number;eta?:number;error?:string;outputBytes?:number;filename:string;savedTo?:string|null;kickCount?:number;settings:any;report?:any;execution?:{mode:string;rendererSourceSHA256:string}};
 const duration=(n:number)=>!Number.isFinite(n)?'measuring':n<60?`${Math.ceil(n)}s`:`${Math.floor(Math.ceil(n)/60)}m ${Math.ceil(n)%60}s`;
 async function call(path='',init:RequestInit={}){const response=await fetch('/api/exports'+path,{...init,cache:'no-store'});if(!response.ok){let message=`Export service returned HTTP ${response.status}`;try{message=(await response.json()).error||message;}catch{}throw Error(message);}return response;}
@@ -67,6 +67,7 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
   const reconnect=async()=>{try{await refresh(job?.id);setError('');setConnectionError('');}catch(e){setConnectionError((e as Error).message);}};
   return createPortal(<StudioScene className="fixed inset-0 isolate z-[400] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Export video">{backdrop}<GlassSurface as="section" enter floating radius={32} className="flex max-h-[92vh] w-full max-w-2xl flex-col text-sm text-white"><div className="min-h-0 overflow-x-hidden overflow-y-auto rounded-[32px] p-6">
     <div className="flex justify-between items-center"><h2 className="text-xl font-semibold">Export video</h2><Button variant="secondary" size="icon" onClick={onClose} disabled={active} aria-label="Close export">✕</Button></div>
+    {error===OWNER_ONLY?<ExportAtHome/>:!ready?<p role="status" className="my-3 text-white/70">Opening…</p>:<>
     <p className="my-3 text-white/70">MP4 · H.265 / HEVC · AAC audio. Matches the fullscreen preview; the small editor card has a different layout.</p>
     <p className="mb-4 rounded-2xl bg-black/25 p-3 text-white/80">Rendered on a free cloud NVIDIA GPU, never on this computer. With Google Colab, the finished video saves itself in your Downloads folder. Keep this PC on until then.</p>
     {job&&<p className="mb-3 text-white/70">Project: {job.settings.name}</p>}
@@ -89,14 +90,13 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
     <p className="mt-2 text-white/75">File size: up to {exportSizeLimitMB({preset,fps,depth,quality},Math.max(0,seconds))} MB at this quality.</p>
     <p className="mt-2 text-white/75">{job?.kickCount??source.analysis?.bands.kick.hits.length??0} saved kick hits from your beat analysis are used.</p>
     {block&&!job&&<p role="status" className="mt-3 text-amber-200">{block}</p>}
-    {error===OWNER_ONLY&&<OwnerOnlyNotice/>}
-    {error&&error!==OWNER_ONLY&&<p role="alert" className="my-3 rounded bg-red-900/30 p-3 text-red-100">{error}</p>}
+    {error&&<p role="alert" className="my-3 rounded bg-red-900/30 p-3 text-red-100">{error}</p>}
     {connectionError&&<p role="status" className="my-3 rounded bg-amber-900/30 p-3 text-amber-100">{connectionError}</p>}
     {(job||stage)&&<div role="status" className="my-4"><p>{stage||job?.stage}</p>{job&&<><progress className="w-full" value={job.completed} max={job.frames}/><p>{Math.round(100*job.completed/Math.max(1,job.frames))}% · {job.completed}/{job.frames} frames · {job.fps?.toFixed(2)||'—'} fps · elapsed {duration(job.elapsed||0)} · ETA {job.eta==null?'measuring / queue unknown':duration(job.eta)}</p></>}</div>}
     {job?.status==='complete'&&<p className="my-3 text-emerald-100">Ready: HEVC {job.settings.depth===10?'Main10':'Main'}{job.report?.format?.level?` L${(job.report.format.level/30).toFixed(1)}`:''} · {job.settings.width}×{job.settings.height} · {job.settings.fps} fps · {((job.outputBytes||0)/1e6).toFixed(2)} MB · {((job.outputBytes||0)*8/job.settings.seconds/1e6).toFixed(2)} Mbps total average · {duration(job.settings.seconds)}.{job.savedTo?` Saved to ${job.savedTo}`:' Use Download MP4 if it has not started by itself.'}</p>}
     {job?.error&&<p role="alert" className="my-3 text-red-100">{job.error}</p>}
     <div className="mt-4 flex flex-wrap gap-2">
-      {!job&&!active&&<Button disabled={!ready||error===OWNER_ONLY||Boolean(block)||seconds<=0} onClick={()=>void begin()}>Export MP4</Button>}
+      {!job&&!active&&<Button disabled={!ready||Boolean(block)||seconds<=0} onClick={()=>void begin()}>Export MP4</Button>}
       {active&&<Button variant="danger" onClick={()=>void cancel()} disabled={job?.status==='cancelling'}>Cancel export</Button>}
       {job?.status==='uploading'&&!busy&&<Button onClick={()=>void begin()}>Resume upload</Button>}
       {job?.status==='complete'&&!job.savedTo&&<><Button onClick={()=>download()}>Download MP4</Button><Button variant="secondary" onClick={()=>window.open('/api/exports/'+job.id+'/download?direct','_blank','noopener')}>Open direct link</Button></>}
@@ -106,5 +106,6 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
     </div>
     {active&&<p className="mt-3 text-amber-100">Editor controls are locked. You can close this tab after upload and submission; rendering continues. Reopen Export to recover progress and download. The preview may slow while uploading.</p>}
     <p className="mt-3 text-xs text-white/70">Free jobs may queue or be interrupted. No paid fallback. Some browsers cannot play HEVC; download for YouTube. Portrait and image-clip projects are awaiting export support.</p>
+    </>}
   </div></GlassSurface></StudioScene>,document.body);
 }
