@@ -28,7 +28,7 @@ export function proxy(req: NextRequest) {
   if (process.env.NODE_ENV === "production" && path.startsWith("/dev/")) {
     return errorResponse(404, "Not found.");
   }
-  if (path.startsWith("/api/") && path !== "/api/transcribe") return errorResponse(404, "Not found.");
+  if (path.startsWith("/api/") && path !== "/api/transcribe" && path !== "/api/local-export") return errorResponse(404, "Not found.");
   return NextResponse.next();
 }
 

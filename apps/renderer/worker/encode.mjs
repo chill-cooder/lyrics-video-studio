@@ -14,14 +14,16 @@ export function prepareProject(input) {
 }
 
 const BT709 = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv'];
-export function encoderArgs(p, {encoder, video, device = 0, card = ''}) {
+export function encoderArgs(p, {encoder, video, device = 0, card = '', bframes = !/P100/.test(card)}) {
   const {level, tier, maxKbps, targetKbps, quality, preset} = video, gop = p.fps * 2, main10 = p.depth === 10;
   if (encoder === 'libx265') return ['-c:v', 'libx265', '-preset', preset, '-crf', String(quality), '-profile:v', main10 ? 'main10' : 'main', '-pix_fmt', main10 ? 'yuv420p10le' : 'yuv420p',
     '-x265-params', `level-idc=${level}:high-tier=${tier === 'high' ? 1 : 0}:vbv-maxrate=${maxKbps}:vbv-bufsize=${maxKbps}:keyint=${gop}:min-keyint=${gop}:open-gop=0:info=0`];
+  // Intel, AMD and Apple encoders on a personal computer choose their own level.
+  if (['hevc_qsv', 'hevc_amf', 'hevc_videotoolbox'].includes(encoder)) return ['-c:v', encoder, '-b:v', targetKbps + 'k', '-maxrate', maxKbps + 'k', '-bufsize', maxKbps + 'k', '-profile:v', main10 ? 'main10' : 'main', '-g', String(gop)];
   if (encoder !== 'hevc_nvenc') throw Error('Unknown encoder');
   return ['-c:v', 'hevc_nvenc', '-gpu', String(device), '-preset', preset, '-tune', 'hq', '-rc', 'vbr', '-cq', String(quality), '-b:v', targetKbps + 'k', '-maxrate', maxKbps + 'k', '-bufsize', maxKbps + 'k',
     '-spatial_aq', '1', '-temporal_aq', '1', '-aq-strength', '8', // The older P100 has no B-frames in HEVC.
-    '-rc-lookahead', '16', '-bf', /P100/.test(card) ? '0' : '2', '-profile:v', main10 ? 'main10' : 'main', '-tier', tier, '-level', level,
+    '-rc-lookahead', '16', '-bf', bframes ? '2' : '0', '-profile:v', main10 ? 'main10' : 'main', '-tier', tier, '-level', level,
     '-g', String(gop), '-flags', '+cgop', '-forced-idr', '1'];
 }
 export function ffmpegArgs(p, {audio, output, ...encode}) {

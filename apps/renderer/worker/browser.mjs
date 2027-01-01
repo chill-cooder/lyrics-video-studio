@@ -4,19 +4,21 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 export const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export const browserArgs = ({profile, width, height, gpu = true}) => ['--headless=new', '--no-sandbox', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+/** `local` is someone's own computer: keep Chrome's sandbox, its own choice of
+ * graphics driver, and its list of drivers known to crash. */
+export const browserArgs = ({profile, width, height, gpu = true, local = false}) => ['--headless=new', ...(local ? [] : ['--no-sandbox']), '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   `--window-size=${width},${height}`, '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required', '--mute-audio',
   // The page may only talk to this job's own server.
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--disable-background-networking', '--disable-component-update', '--disable-extensions',
   '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
   // Lyrics are page elements drawn into a GPU canvas; frames are never paced to a display.
   '--enable-blink-features=CanvasDrawElement', '--disable-frame-rate-limit', '--disable-gpu-vsync',
-  '--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', ...(gpu ? ['--enable-gpu', '--enable-gpu-rasterization'] : []), 'about:blank'];
+  ...(local ? (process.env.EXPORT_BROWSER_ARGS || '').split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist']), ...(gpu ? ['--enable-gpu', '--enable-gpu-rasterization'] : []), 'about:blank'];
 
-export async function openBrowser({executable = process.env.CHROMIUM_PATH, profile, width = 1920, height = 1080, scale = 1, gpu = true, signal}) {
+export async function openBrowser({executable = process.env.CHROMIUM_PATH, profile, width = 1920, height = 1080, scale = 1, gpu = true, local = false, signal}) {
   await fs.mkdir(profile, {recursive: true});
-  const args = browserArgs({profile, width, height, gpu});
-  const child = spawn(executable, args, {detached: true, stdio: ['ignore', 'ignore', 'pipe']});
+  const args = browserArgs({profile, width, height, gpu, local}), windows = process.platform === 'win32';
+  const child = spawn(executable, args, {detached: !windows, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe']});
   let log = '', socket, closed = false;
   child.on('error', error => { log += error.message; });
   child.stderr.on('data', data => { log = (log + data).slice(-8000); });
@@ -25,7 +27,8 @@ export async function openBrowser({executable = process.env.CHROMIUM_PATH, profi
   const close = async () => {
     if (closed) return; closed = true; signal?.removeEventListener('abort', close);
     stop('The browser was closed'); socket?.close();
-    for (const name of ['SIGTERM', 'SIGKILL']) { try { process.kill(-child.pid, name); } catch {} await delay(200); }
+    if (windows) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {});
+    else for (const name of ['SIGTERM', 'SIGKILL']) { try { process.kill(-child.pid, name); } catch {} await delay(200); }
   };
   signal?.addEventListener('abort', close, {once: true});
   try {

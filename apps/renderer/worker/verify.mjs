@@ -47,6 +47,7 @@ export async function verifyOutput(file, p, {video, device}) {
   const probe = JSON.parse(stdout), v = probe.streams.find(s => s.codec_type === 'video'), a = probe.streams.find(s => s.codec_type === 'audio');
   const expected = {codec_name: 'hevc', codec_tag_string: 'hvc1', width: p.width, height: p.height, profile: p.depth === 10 ? 'Main 10' : 'Main', pix_fmt: p.depth === 10 ? 'yuv420p10le' : 'yuv420p',
     level: Math.round(Number(video.level) * 30), avg_frame_rate: p.fps + '/1', color_space: 'bt709', color_transfer: 'bt709', color_primaries: 'bt709', color_range: 'tv'};
+  if (video.anyLevel) delete expected.level;
   for (const [key, want] of Object.entries(expected)) if (v?.[key] !== want) throw Error(`The finished video has the wrong ${key}: expected ${want}, got ${v?.[key]}`);
   if (a?.codec_name !== 'aac' || a.channels !== 2) throw Error('The finished video has no stereo sound');
   if (Math.abs(Number(probe.format.duration) - p.outputSeconds) > .1) throw Error('The finished video has the wrong length');

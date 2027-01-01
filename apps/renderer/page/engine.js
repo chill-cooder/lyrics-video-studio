@@ -1,7 +1,7 @@
 // Runs inside the export page. Each frame is drawn, composed and converted to the
 // encoder's own pixel layout on the GPU, then read back while later frames are drawn.
 // Lyrics are the real page elements, drawn into a canvas by Chromium itself.
-window.__createEngine = async ({renderer = 0, renderers = 1, readbacks = 4, slots = 6, marker}) => {
+window.__createEngine = async ({renderer = 0, renderers = 1, readbacks = 4, slots = 6, marker, post}) => {
   const job = window.__job, {width: w, height: h, depth} = job, now = window.__clock.realNow;
   const scene = window.__composition, ambient = window.__appleRenderer, {gl} = ambient.debugTexture();
   const frameBytes = w * h * (depth === 10 ? 3 : 1.5);
@@ -193,10 +193,11 @@ window.__createEngine = async ({renderer = 0, renderers = 1, readbacks = 4, slot
       if (data.error) { reject(Error(data.error)); fail(Error(data.error)); return; }
       if (data.open) return resolve();
       memory.give(data.buffer); times.writeMs += data.ms; written++;
-      window.__frameReady(JSON.stringify({renderer, frame: data.frame, slot: data.slot}));
+      // A posted frame is already with the encoder; a stored one waits in its slot.
+      if (post) ring.give(data.slot); else window.__frameReady(JSON.stringify({renderer, frame: data.frame, slot: data.slot}));
       if (written === expected) allWritten();
     };
-    worker.postMessage({open: {bytes: frameBytes, slots, marker}});
+    worker.postMessage({open: {bytes: frameBytes, slots, marker, post: post && new URL(post, location.href).href}});
   });
   window.__releaseSlot = slot => ring.give(slot);
   const queue = []; let expected = Infinity, wake = null, drawing = true;
@@ -241,13 +242,16 @@ window.__createEngine = async ({renderer = 0, renderers = 1, readbacks = 4, slot
     // Used by the cloud parity check only.
     debug: {gl, draw, captureLyrics, composed, stage}};
 
-  // Runs in a worker thread: one synchronous copy into the shared file per frame.
+  // Runs in a worker thread: one synchronous copy into the shared file per frame,
+  // or one request per frame, in order, on a computer without a shared file.
   function frameWriter() {
-    let handle, bytes;
-    self.onmessage = async ({data}) => {
+    let handle, bytes, post, last = Promise.resolve();
+    self.onmessage = message => { last = last.then(() => receive(message)); };
+    const receive = async ({data}) => {
       try {
         if (data.open) {
-          bytes = data.open.bytes;
+          bytes = data.open.bytes; post = data.open.post;
+          if (post) return self.postMessage({open: true});
           const folder = await navigator.storage.getDirectory();
           handle = await (await folder.getFileHandle('frames', {create: true})).createSyncAccessHandle();
           const size = bytes * data.open.slots, tail = new TextEncoder().encode(data.open.marker);
@@ -255,7 +259,8 @@ window.__createEngine = async ({renderer = 0, renderers = 1, readbacks = 4, slot
           return self.postMessage({open: true});
         }
         const t = performance.now(), view = new Uint8Array(data.buffer);
-        if (handle.write(view, {at: data.slot * bytes}) !== bytes) throw Error('The frame could not be stored');
+        if (post) { const sent = await fetch(post + data.frame, {method: 'POST', body: view}); if (!sent.ok) throw Error('The encoder stopped accepting frames'); }
+        else if (handle.write(view, {at: data.slot * bytes}) !== bytes) throw Error('The frame could not be stored');
         self.postMessage({frame: data.frame, slot: data.slot, buffer: data.buffer, ms: performance.now() - t}, [data.buffer]);
       } catch (error) { self.postMessage({error: error.message}); }
     };

@@ -19,7 +19,7 @@ A web studio that turns a song, its cover art and its lyrics into an animated ly
 - **Lyrics** line by line or word by word, from LRC, TTML, SRT, TXT or PDF files, tapped in by hand, or transcribed with Whisper
 - **Animated artwork** with depth, particles and an opening sequence
 - **Timeline editor** with trimming, image clips and undo
-- **Cloud export** to HEVC on a free Google Colab or Kaggle GPU
+- **Export** to HEVC on your own computer, or on a free Google Colab or Kaggle GPU
 
 ## Quick start
 
@@ -35,6 +35,23 @@ npm run dev
 Open <http://localhost:3000>, then add a song, a cover and lyrics. Editing and preview need no accounts or keys, and localhost needs no login.
 
 Songs can be MP3, WAV, M4A or OGG, up to 50 MB and 10 minutes.
+
+## Exporting a video
+
+Install the latest [Chrome](https://www.google.com/chrome/) and [FFmpeg](https://ffmpeg.org/download.html), press **Export video** and choose **This computer**. No account is needed, and the MP4 is saved in your Downloads folder.
+
+### System requirements
+
+| Quality | Graphics card | Processor | Memory | Free disk space, per minute of video |
+|---|---|---|---|---|
+| 1080p, 30 fps | 2 GB, such as GTX 1050 or Intel Iris Xe | 4 cores | 8 GB | 0.5 GB |
+| 1080p, 60 fps | 4 GB, such as GTX 1650 or RX 5500 | 4 cores | 8 GB | 1 GB |
+| 2K, 60 fps | 6 GB, such as GTX 1660 or RX 5600 | 6 cores | 16 GB | 2 GB |
+| 4K, 60 fps | 8 GB, such as RTX 3060 or RX 6700 | 8 cores | 16 GB, 32 GB is better | 3 GB |
+
+The graphics, processor and memory figures are estimates, not measurements. A weaker computer may still finish, only more slowly. If you try one, please [tell us how it went](https://github.com/chill-cooder/lyrics-video-studio/issues).
+
+Without a graphics card that can encode 10-bit H.265, FFmpeg uses the processor, which is much slower. If your computer struggles, or its graphics driver crashes, use a [free cloud GPU](apps/renderer/README.md) instead.
 
 ## Optional services
 
@@ -61,7 +78,7 @@ This is a studio for one person: everyone with the password shares the same acce
 | Path | What it holds |
 |---|---|
 | `apps/frontend` | The studio: Next.js, React and TypeScript |
-| `apps/renderer` | The export renderer that runs on a cloud GPU |
+| `apps/renderer` | The export renderer, for this computer or a cloud GPU |
 | `tools/composition-qa` | Scripts that check previews against exports |
 | `docs` | Guides and the sample songs used by the tests |
 

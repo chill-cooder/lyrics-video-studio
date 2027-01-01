@@ -30,7 +30,7 @@ else {
   execFileSync(process.execPath, [path.join(here, 'build.mjs'), scratch], {stdio: 'inherit', windowsHide: true});
   const files = [], add = async (name, file) => files.push(isText(name) ? [name, await text(file), 'utf8'] : [name, (await fs.readFile(file)).toString('base64'), 'base64']);
   for (const name of JSON.parse(await fs.readFile(path.join(scratch, 'manifest.json'), 'utf8')).files) await add('runtime/' + name, path.join(scratch, name));
-  for (const name of (await fs.readdir(path.join(here, 'worker'))).sort()) if (/\.(?:mjs|py)$/.test(name) && name !== 'launch.py') await add('worker/' + name, path.join(here, 'worker', name));
+  for (const name of (await fs.readdir(path.join(here, 'worker'))).sort()) if (/\.(?:mjs|py)$/.test(name) && !['launch.py', 'local.mjs'].includes(name)) await add('worker/' + name, path.join(here, 'worker', name));
   const bytes = Buffer.from(JSON.stringify(files)), launcher = await text(path.join(here, 'worker/launch.py')), dependencies = JSON.parse(await text(path.join(here, 'worker/dependencies.json')));
   const pack = zlib.brotliCompressSync(bytes, {params: {[zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: bytes.length}}).toString('base64');
   const packSHA256 = sha(bytes), sourceSHA256 = sha(JSON.stringify({launcher, dependencies, packSHA256}));

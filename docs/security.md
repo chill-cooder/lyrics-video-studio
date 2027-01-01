@@ -34,6 +34,9 @@ it, nobody can sign in to a public studio. Hiding that address is only a
 convenience, so still use a long password. `/api/access` reports only whether the
 current visitor is the owner. Any other value keeps the site private.
 
+`/api/local-export` renders on the computer that runs the studio. It answers only
+on `localhost`, only to requests from the studio page itself, and never on Vercel.
+
 Beat detection runs in the browser and sends nothing to a server. Unknown API
 paths return 404, and production `/dev/` pages are unavailable.
 

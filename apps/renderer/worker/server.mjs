@@ -19,7 +19,8 @@ window.__jobArtwork=art;const raw=new Float32Array(fft);window.__offlineFFT=Arra
 await load('./runtime/engine.js');await load('./runtime/scene.js');`}})().catch(e=>{window.__loadError=e.message;});
 </script>`;
 
-export async function serveJob({folder, runtime, project}) {
+/** `onFrame` receives finished frames when no shared file carries them. */
+export async function serveJob({folder, runtime, project, onFrame}) {
   const token = crypto.randomBytes(24).toString('hex');
   const stored = {audio: 'audio', poster: 'poster', artwork: 'artwork.json', fft: 'fft.bin'};
   const server = http.createServer(async (req, res) => {
@@ -30,6 +31,7 @@ export async function serveJob({folder, runtime, project}) {
         await pipeline(req, createWriteStream(path.join(folder, stored[name])));
         res.writeHead(200); return res.end('{}');
       }
+      if (req.method === 'POST' && name.startsWith('frame/') && onFrame) { await onFrame(Number(name.slice(6)), req); res.writeHead(200); return res.end(); }
       const headers = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'};
       if (name === '' || name === 'prepare') { res.writeHead(200, {...headers, 'Content-Type': 'text/html'}); return res.end(page(project, name === 'prepare')); }
       if (name === 'project') { res.writeHead(200, {...headers, 'Content-Type': 'application/json'}); return res.end(JSON.stringify(project)); }
