@@ -13,7 +13,9 @@ export const browserArgs = ({profile, width, height, gpu = true, local = false})
   '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
   // Lyrics are page elements drawn into a GPU canvas; frames are never paced to a display.
   '--enable-blink-features=CanvasDrawElement', '--disable-frame-rate-limit', '--disable-gpu-vsync',
-  ...(local ? (process.env.EXPORT_BROWSER_ARGS || '').split(' ').filter(Boolean) : ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist']), ...(gpu ? ['--enable-gpu', '--enable-gpu-rasterization'] : []), 'about:blank'];
+  // Without NVIDIA's OpenGL, a canvas drawn on the GPU can keep blurred lyrics from
+  // earlier lines. Drawn on the processor, every line is right on any computer.
+  ...(local ? ['--disable-accelerated-2d-canvas', ...(process.env.EXPORT_BROWSER_ARGS || '').split(' ').filter(Boolean)] : ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist']), ...(gpu ? ['--enable-gpu', '--enable-gpu-rasterization'] : []), 'about:blank'];
 
 export async function openBrowser({executable = process.env.CHROMIUM_PATH, profile, width = 1920, height = 1080, scale = 1, gpu = true, local = false, signal}) {
   await fs.mkdir(profile, {recursive: true});

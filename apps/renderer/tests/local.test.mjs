@@ -29,4 +29,5 @@ test('Chrome is found on each system and a missing one is explained', () => {
 test('a personal computer keeps the sandbox and the list of crashing drivers', () => {
   const mine = browserArgs({profile: 'p', width: 1, height: 1, local: true}), cloud = browserArgs({profile: 'p', width: 1, height: 1});
   for (const flag of ['--no-sandbox', '--ignore-gpu-blocklist', '--use-angle=gl-egl']) { assert.equal(mine.includes(flag), false, flag); assert.equal(cloud.includes(flag), true, flag); }
+  assert.ok(mine.includes('--disable-accelerated-2d-canvas'), 'blurred lyrics stay clean'); assert.equal(cloud.includes('--disable-accelerated-2d-canvas'), false);
 });
