@@ -4,7 +4,11 @@
 
 A web studio that turns a song, its cover art and its lyrics into an animated lyric video. Preview it live in the browser, then export it in up to 4K at 60 fps.
 
-![A lyric video frame: lyrics on the left, moving artwork on the right](docs/images/preview.jpg)
+![A 20-second lyric video: the cover moves into place, then the lyrics light up word by word](docs/images/demo.webp)
+
+*This preview has no sound. We removed the song on purpose, for copyright reasons. Videos you make in the studio keep their audio.*
+
+![Another lyric video, in the colors of its own cover](docs/images/preview.jpg)
 
 ## What it does
 
