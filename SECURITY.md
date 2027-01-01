@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please do not open a public issue. Use **Report a vulnerability** under this repository's [Security tab](https://github.com/redbull990145-blip/lyrics-video-studio/security), and include the steps to reproduce it.
+Please do not open a public issue. Use **Report a vulnerability** under this repository's [Security tab](https://github.com/chill-cooder/lyrics-video-studio/security), and include the steps to reproduce it.
 
 Only the latest version of `main` receives fixes.
 

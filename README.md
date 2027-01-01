@@ -1,6 +1,6 @@
 # Lyrics Video
 
-[![Tests](https://github.com/redbull990145-blip/lyrics-video-studio/actions/workflows/test.yml/badge.svg)](https://github.com/redbull990145-blip/lyrics-video-studio/actions/workflows/test.yml)
+[![Tests](https://github.com/chill-cooder/lyrics-video-studio/actions/workflows/test.yml/badge.svg)](https://github.com/chill-cooder/lyrics-video-studio/actions/workflows/test.yml)
 
 A web studio that turns a song, its cover art and its lyrics into an animated lyric video. Preview it live in the browser, then export it in up to 4K at 60 fps.
 
@@ -24,7 +24,7 @@ A web studio that turns a song, its cover art and its lyrics into an animated ly
 You need [Node.js](https://nodejs.org) 24 or newer.
 
 ```bash
-git clone https://github.com/redbull990145-blip/lyrics-video-studio.git
+git clone https://github.com/chill-cooder/lyrics-video-studio.git
 cd lyrics-video-studio/apps/frontend
 npm ci
 npm run dev
@@ -79,7 +79,7 @@ npm run build          # production build, including the export renderer
 
 ## Contributing
 
-Help is welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, and [good first issues](https://github.com/redbull990145-blip/lyrics-video-studio/labels/good%20first%20issue) are a good place to start.
+Help is welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, and [good first issues](https://github.com/chill-cooder/lyrics-video-studio/labels/good%20first%20issue) are a good place to start.
 
 ## Reporting a security problem
 

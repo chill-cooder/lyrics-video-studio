@@ -7,7 +7,7 @@ Thanks for helping. Bug reports, fixes, docs and ideas are all welcome, and your
 You need [Node.js](https://nodejs.org) 24 or newer.
 
 ```bash
-git clone https://github.com/redbull990145-blip/lyrics-video-studio.git
+git clone https://github.com/chill-cooder/lyrics-video-studio.git
 cd lyrics-video-studio/apps/frontend
 npm ci
 npm run dev
@@ -17,7 +17,7 @@ Open <http://localhost:3000>. Editing and preview need no keys or accounts. Samp
 
 ## Find something to do
 
-Start with the issues labelled [good first issue](https://github.com/redbull990145-blip/lyrics-video-studio/labels/good%20first%20issue). Comment on one before you start, so two people don't do the same work. For a large change, open an issue first and describe your plan.
+Start with the issues labelled [good first issue](https://github.com/chill-cooder/lyrics-video-studio/labels/good%20first%20issue). Comment on one before you start, so two people don't do the same work. For a large change, open an issue first and describe your plan.
 
 ## Make a change
 
