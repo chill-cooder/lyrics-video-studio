@@ -1,9 +1,7 @@
 name: Long song
-# Slow, so it runs only when started by hand or for changes to song limits.
+# Slow, so it runs only when started by hand. Use it after changing song limits.
 on:
   workflow_dispatch:
-  push:
-    branches: [long-songs]
 
 permissions:
   contents: read
