@@ -1,0 +1,119 @@
+/* Liquid Glass sits above the element resets (which would square off its controls) and below utilities. */
+@layer theme, base, liquid-glass, components, utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+/* Studio surfaces are a quiet aubergine grey so the video carries the color. */
+@theme {
+  --color-stage: #19171d;
+  --color-panel: #232028;
+  --color-raised: rgb(255 255 255 / .1);
+  --color-line: rgb(255 255 255 / .17);
+  --color-fg: #f2eef6;
+  --color-soft: #d3cddc;
+  --color-faint: #b3abc0;
+  --color-marigold: #f2b33d;
+  --color-marigold-bright: #ffc65c;
+  --color-ink: #241803;
+}
+
+@layer base {
+  :root { --radius: 0.625rem; }
+  :root { accent-color: var(--color-marigold); scrollbar-color: var(--color-line) transparent; scrollbar-width: thin; }
+  html,
+  body {
+    background-color: #19171d;
+    color-scheme: dark;
+    font-family: "Composition Sans", system-ui, sans-serif;
+  }
+}
+/* The largest 16:9 screen that fits beside the settings. */
+.studio-screen { aspect-ratio: 16 / 9; width: 100%; contain: paint; }
+@media (min-width: 1024px) {
+  .studio-stage { container-type: size; display: grid; place-items: center; }
+  .studio-screen { width: min(100cqw, 177.778cqh); }
+}
+/* Liquid Glass studio. Scoped to .studio-glass: this file is also packed into the export renderer. */
+.studio-glass {
+  /* A lightly damped spring (about 5% overshoot), for motion the glass engine doesn't drive. */
+  --spring: linear(0, .022 2.5%, .081 5%, .27 10%, .485 15%, .684 20%, .841 25%, .949 30%, 1.013 35%, 1.043 40%, 1.05 45%, 1.044 50%, 1.021 60%, 1.004 70%, .998 80%, .999 90%, 1);
+  --lg-slider-fill: var(--color-marigold);
+  --lg-slider-track: rgb(255 255 255 / .2);
+  --lg-slider-height: 30px;
+  --lg-slider-thumb-width: 32px;
+  --lg-slider-thumb-height: 20px;
+  --lg-switch-on: var(--color-marigold);
+  --lg-switch-off: rgb(255 255 255 / .24);
+  --lg-segment-selected-color: var(--color-marigold-bright);
+  --lg-segment-height: 30px;
+  --lg-select-width: 0px;
+  --lg-focus-ring: 2px solid var(--color-marigold);
+}
+.studio-glass .studio-tabs { --lg-segment-height: 36px; --lg-segment-padding: 6px; font-size: 13px; }
+@media (max-width: 480px) { .studio-glass .studio-tabs { --lg-segment-padding: 2px; font-size: 12px; } }
+.studio-glass .spring-press { transition: transform .5s var(--spring), background-color .2s, color .2s; }
+.studio-glass .spring-press:active:not(:disabled) { transform: scale(.92); transition-duration: .12s, .2s, .2s; }
+.studio-glass .glass-field { border: 1px solid rgb(255 255 255 / .16); border-radius: 14px; background: rgb(0 0 0 / .26); color: var(--color-fg); transition: border-color .2s, background-color .2s, box-shadow .45s var(--spring); }
+.studio-glass .glass-field:focus-visible { outline: none; border-color: var(--color-marigold); box-shadow: 0 0 0 3px rgb(242 179 61 / .28); }
+.studio-glass .glass-field[aria-invalid="true"] { border-color: #fda4af; }
+.studio-glass .drop-zone { transition: transform .5s var(--spring), background-color .2s, border-color .2s; }
+.studio-glass .drop-zone:active { transform: scale(.98); }
+.studio-glass [role="tabpanel"]:not([hidden]) { animation: studio-panel-in .5s var(--spring); }
+@keyframes studio-panel-in { from { transform: translateY(10px); } }
+.studio-glass .playhead { transition: scale .45s var(--spring); }
+.studio-glass [role="slider"]:hover > .playhead, .studio-glass [role="slider"]:active > .playhead { scale: 2 1.12; }
+/* Light glass: the same look without the WebGL engine. The backdrop is already a blurred cover, so
+   a see-through fill reads as frost and needs no backdrop-filter. Only transforms animate. */
+.studio-glass .glass-lite {
+  background: linear-gradient(var(--glass-tint, transparent), var(--glass-tint, transparent)), linear-gradient(rgb(255 255 255 / .13), rgb(255 255 255 / .05)), rgb(28 24 34 / .34);
+  background-color: var(--glass-under, rgb(28 24 34 / .34));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -1px 0 rgb(255 255 255 / .1), inset 0 0 0 1px rgb(255 255 255 / .09), 0 1px 3px rgb(0 0 0 / .22);
+}
+.studio-glass .glass-lite .glass-lite { background-color: transparent; }
+.studio-glass button.glass-lite:hover:not(:disabled) { filter: brightness(1.12); }
+.studio-glass .glass-lite-floating { box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 0 0 1px rgb(255 255 255 / .1), 0 12px 32px rgb(0 0 0 / .35); }
+.studio-glass .glass-lite-enter { animation: glass-lite-enter .45s var(--spring); }
+@keyframes glass-lite-enter { from { opacity: 0; transform: translateY(-12px) scale(.95); } }
+
+.studio-glass .glass-lite-slider { appearance: none; height: 30px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; --fill: calc(16px + var(--at) * (100% - 32px)); }
+.studio-glass .glass-lite-slider:disabled { opacity: .5; cursor: default; }
+.studio-glass .glass-lite-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--lg-slider-fill) var(--fill), var(--lg-slider-track) var(--fill)); }
+.studio-glass .glass-lite-slider::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--lg-slider-fill) var(--fill), var(--lg-slider-track) var(--fill)); }
+.studio-glass .glass-lite-slider::-webkit-slider-thumb { appearance: none; width: 32px; height: 20px; margin-top: -7px; border-radius: 99px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .25); transition: transform .45s var(--spring), background-color .2s; }
+.studio-glass .glass-lite-slider::-moz-range-thumb { width: 32px; height: 20px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .25); transition: transform .45s var(--spring), background-color .2s; }
+.studio-glass .glass-lite-slider:active:not(:disabled)::-webkit-slider-thumb { transform: scale(1.22, 1.3); background: rgb(255 255 255 / .72); }
+.studio-glass .glass-lite-slider:active:not(:disabled)::-moz-range-thumb { transform: scale(1.22, 1.3); background: rgb(255 255 255 / .72); }
+
+.studio-glass .glass-lite-switch { position: relative; flex: none; width: 54px; height: 24px; border-radius: 99px; background: var(--lg-switch-off); cursor: pointer; transition: background-color .25s; }
+.studio-glass .glass-lite-switch[aria-checked="true"] { background: var(--lg-switch-on); }
+.studio-glass .glass-lite-switch:disabled { opacity: .5; cursor: default; }
+.studio-glass .glass-lite-switch > span { position: absolute; top: 2px; left: 2px; width: 32px; height: 20px; border-radius: 99px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .2); transition: transform .45s var(--spring); }
+.studio-glass .glass-lite-switch[aria-checked="true"] > span { transform: translateX(18px); }
+.studio-glass .glass-lite-switch:active:not(:disabled) > span { transform: scale(1.12); }
+.studio-glass .glass-lite-switch[aria-checked="true"]:active:not(:disabled) > span { transform: translateX(18px) scale(1.12); }
+
+.studio-glass .glass-lite-segmented { position: relative; display: flex; padding: 3px; border-radius: 99px; background: rgb(0 0 0 / .2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .11); }
+.studio-glass .glass-lite-segmented > button { position: relative; flex: 1 1 0; min-width: 0; min-height: var(--lg-segment-height); padding: 0 var(--lg-segment-padding, 10px); border-radius: 99px; white-space: nowrap; cursor: pointer; transition: color .2s; }
+.studio-glass .glass-lite-segmented > button:hover:not(:disabled) { color: var(--color-fg); }
+.studio-glass .glass-lite-segmented > button[data-chosen="true"] { color: var(--lg-segment-selected-color); }
+.studio-glass .glass-lite-segmented > button:disabled { opacity: .45; cursor: default; }
+.studio-glass .glass-lite-pill { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 99px; background: rgb(0 0 0 / .38); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); transition: transform .45s var(--spring); }
+
+.studio-glass .glass-lite-select { appearance: none; min-width: 0; padding: 0 28px 0 12px; border-radius: 99px; cursor: pointer; text-overflow: ellipsis; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .15);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d3cddc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 9.5 12 5l4.5 4.5M7.5 14.5 12 19l4.5-4.5'/%3E%3C/svg%3E") right 9px center / 13px no-repeat rgb(255 255 255 / .1); }
+.studio-glass .glass-lite-select:disabled { opacity: .45; cursor: default; }
+.studio-glass .glass-lite-select option { background: #2b2633; color: var(--color-fg); }
+.studio-glass :is(.glass-lite-slider, .glass-lite-switch, .glass-lite-select, .glass-lite-segmented > button):focus-visible { outline: var(--lg-focus-ring); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-glass :is(.glass-lite-switch > span, .glass-lite-pill), .studio-glass .glass-lite-slider::-webkit-slider-thumb { transition: none; }
+  .studio-glass .glass-lite-enter { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-glass .spring-press, .studio-glass .drop-zone, .studio-glass .playhead { transition: none; }
+  .studio-glass .spring-press:active:not(:disabled), .studio-glass .drop-zone:active { transform: none; }
+  .studio-glass [role="tabpanel"]:not([hidden]) { animation: none; }
+}
+@font-face { font-family:"Composition Title"; src:url("/fonts/poppins/Poppins-SemiBold.ttf") format("truetype"); font-weight:600; font-display:block; }
+@font-face { font-family:"Composition Sans"; src:url("../fonts/geist/Geist-Variable.woff2") format("woff2"); font-weight:100 900; font-display:block; }
+[data-composition-lyrics] [data-lyric-column] { left:8% !important; right:50% !important; }

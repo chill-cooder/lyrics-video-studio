@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets: never commit these
+.env*
+!.env.example
+*.pem
+kaggle.json
+
+# Builds and logs
+.next/
+out/
+.vercel/
+.ambient-runtime/
+.tmp/
+*.tsbuildinfo
+*.log
+
+# Chrome profiles can hold cookies and private activity
+**/chrome-profile/
+
+# Real songs, covers and anything made from them
+reference/
+apps/frontend/public/dev-posters/
+apps/frontend/public/dev-beats/
+
+# Check output
+apps/frontend/scripts/*-out/
+apps/frontend/scripts/*-check/
+docs/composition-verification/frames/
+docs/composition-verification/preview/
+docs/composition-verification/living/
+docs/composition-verification/paint-check.*
+docs/composition-verification/runs/*
+!docs/composition-verification/runs/profile-before/
+docs/composition-verification/runs/profile-before/*
+!docs/composition-verification/runs/profile-before/project.json
+
+# OS files
+.DS_Store
+Thumbs.db

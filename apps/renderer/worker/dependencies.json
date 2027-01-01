@@ -1,0 +1,18 @@
+{
+  "node": {
+    "version": "v24.22.0",
+    "url": "https://nodejs.org/dist/v24.22.0/node-v24.22.0-linux-x64.tar.xz",
+    "bytes": 32015600,
+    "sha256": "cc2f601cee82d9a5a233302fe307abc600727035fd7d2c3a3571755989e95008",
+    "license": "MIT plus third-party notices",
+    "licenseURL": "https://raw.githubusercontent.com/nodejs/node/v24.22.0/LICENSE"
+  },
+  "chromium": {
+    "version": "155.0.8059.84",
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/linux64/chrome-linux64.zip",
+    "bytes": 199014491,
+    "sha256": "cf0f049892dea22e6a6db26d47ed0d7776b7158edcbec4634086633df8bafcbc",
+    "license": "Google Chrome terms; BSD-3-Clause and bundled third-party notices",
+    "licenseURL": "https://www.google.com/chrome/terms/"
+  }
+}

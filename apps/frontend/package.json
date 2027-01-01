@@ -1,0 +1,41 @@
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "description": "Lyric video studio",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/build-with-export-runtime.mjs",
+    "start": "next start",
+    "test": "node --experimental-vm-modules --test \"tests/*.test.mjs\"",
+    "test:security": "node --experimental-vm-modules --test tests/security.test.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@moerat/liquid-glass": "0.1.0",
+    "@supabase/supabase-js": "^2.115.0",
+    "@vercel/blob": "^2.8.0",
+    "bezier-easing": "3.0.1",
+    "framer-motion": "^13.2.0",
+    "next": "^16.3.4",
+    "node-vibrant": "^4.0.4",
+    "onnxruntime-web": "^1.31.1",
+    "pdfjs-dist": "^6.3.289",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "26.4.1",
+    "@types/react": "19.2.18",
+    "autoprefixer": "^10.5.5",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^4.3.3",
+    "typescript": "7.0.2"
+  }
+}

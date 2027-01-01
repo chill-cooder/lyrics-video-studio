@@ -1,0 +1,8 @@
+.bg-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: 256px 256px;
+  opacity: 0.10;
+  mix-blend-mode: overlay;
+}

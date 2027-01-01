@@ -1,0 +1,10 @@
+{
+  "name": "renderer",
+  "private": true,
+  "type": "module",
+  "description": "Cloud GPU video renderer. Built into the web app and run in a private Kaggle notebook.",
+  "scripts": {
+    "build": "node pack.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

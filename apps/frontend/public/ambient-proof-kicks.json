@@ -1,0 +1,130 @@
+{
+  "duration_seconds": 34,
+  "bands": {
+    "kick": {
+      "hits": [
+        {
+          "time": 2,
+          "strength": 1
+        },
+        {
+          "time": 3.5,
+          "strength": 1
+        },
+        {
+          "time": 5,
+          "strength": 1
+        },
+        {
+          "time": 6.5,
+          "strength": 1
+        },
+        {
+          "time": 8,
+          "strength": 1
+        },
+        {
+          "time": 9.5,
+          "strength": 1
+        },
+        {
+          "time": 11,
+          "strength": 1
+        },
+        {
+          "time": 12.5,
+          "strength": 1
+        },
+        {
+          "time": 14,
+          "strength": 1
+        },
+        {
+          "time": 15.5,
+          "strength": 1
+        },
+        {
+          "time": 17,
+          "strength": 1
+        },
+        {
+          "time": 18.5,
+          "strength": 1
+        },
+        {
+          "time": 20,
+          "strength": 1
+        },
+        {
+          "time": 21.5,
+          "strength": 1
+        },
+        {
+          "time": 23,
+          "strength": 1
+        },
+        {
+          "time": 24.5,
+          "strength": 1
+        },
+        {
+          "time": 26,
+          "strength": 1
+        },
+        {
+          "time": 27.5,
+          "strength": 1
+        },
+        {
+          "time": 29,
+          "strength": 1
+        },
+        {
+          "time": 30.5,
+          "strength": 1
+        }
+      ],
+      "ambient_envelope": {
+        "fps": 1,
+        "values": []
+      },
+      "pulse_envelope": {
+        "fps": 1,
+        "values": []
+      }
+    },
+    "snare": {
+      "hits": [],
+      "ambient_envelope": {
+        "fps": 1,
+        "values": []
+      },
+      "pulse_envelope": {
+        "fps": 1,
+        "values": []
+      }
+    },
+    "hats": {
+      "hits": [],
+      "ambient_envelope": {
+        "fps": 1,
+        "values": []
+      },
+      "pulse_envelope": {
+        "fps": 1,
+        "values": []
+      }
+    },
+    "mid": {
+      "hits": [],
+      "ambient_envelope": {
+        "fps": 1,
+        "values": []
+      },
+      "pulse_envelope": {
+        "fps": 1,
+        "values": []
+      }
+    }
+  }
+}

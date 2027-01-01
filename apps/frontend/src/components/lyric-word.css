@@ -1,0 +1,52 @@
+/* Padding gives lifted letters and glow room inside the AMLL mask. */
+.lw {
+  --dark-mask-alpha: 0.4;
+  --lw-pad: 0.4em;
+
+  display: inline-block;
+  vertical-align: bottom;
+  position: relative;
+  margin: calc(-1 * var(--lw-pad));
+  padding: var(--lw-pad);
+  white-space: pre;
+  color: var(--lyric-active, #fff);
+  -webkit-font-smoothing: antialiased;
+
+  /* Also keep unmeasured words dim until their mask is ready. */
+  mask-image: linear-gradient(rgb(0 0 0 / var(--dark-mask-alpha)), rgb(0 0 0 / var(--dark-mask-alpha)));
+}
+
+.lw[data-fx] { --lw-pad: 1em; }
+
+/* Letters of a user-chosen sustained word: each scales, glows and floats on its own. */
+.lw-char {
+  display: inline-block;
+  position: relative;
+  white-space: pre;
+}
+
+.lw[data-line="active"],
+.lw[data-line="upcoming"],
+.lw[data-line="past"] {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Star-shaped glint. The soft glow is on the wrapper; the star shape is clipped on ::before. */
+.lw-spark {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 0.15em rgba(255, 255, 255, 1)) drop-shadow(0 0 0.35em rgba(255, 255, 255, 0.55));
+}
+.lw-spark::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lw-spark { display: none; }
+}
