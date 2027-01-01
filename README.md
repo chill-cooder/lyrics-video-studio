@@ -4,6 +4,8 @@
 
 A web studio that turns a song, its cover art and its lyrics into an animated lyric video. Preview it live in the browser, then export it in up to 4K at 60 fps.
 
+**[Try it in your browser](https://lyrics-drab.vercel.app)**, no account needed. The demo is for editing and previewing. To export videos, run your own copy.
+
 ![A 20-second lyric video: the cover moves into place, then the lyrics light up word by word](docs/images/demo.webp)
 
 *This preview has no sound. We removed the song on purpose, for copyright reasons. Videos you make in the studio keep their audio.*
@@ -49,6 +51,8 @@ For cloud export, run [`apps/renderer/schema.sql`](apps/renderer/schema.sql) in 
 ## Deploying
 
 The app runs on Vercel with `apps/frontend` as the root directory. Set `STUDIO_PASSWORD` and the variables for the services you use. Without a password, a deployed studio refuses every request.
+
+To let anyone try the editor, also set `STUDIO_PUBLIC=1`. Visitors can edit and preview. Transcription and export still ask for the password, because they run on your accounts and save videos to your computer. Sign in as the owner at `/api/login`.
 
 This is a studio for one person: everyone with the password shares the same access. Read the [security notes](docs/security.md) before putting it online.
 

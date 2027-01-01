@@ -21,6 +21,7 @@ import { Button } from "../components/ui/button";
 import { GlassSurface, StudioBackdrop, StudioScene, useFullGlass } from "../components/ui/glass";
 import { Segmented } from "../components/ui/segmented";
 import { type BeatAnalysis, useBeatSync } from "../hooks/useBeatSync";
+import { SOURCE_URL } from "../lib/ownerAccess";
 import type { LyricLine } from "../lib/lyrics";
 import { shiftLyricTime } from "../lib/wordTiming";
 import {
@@ -571,6 +572,7 @@ export default function HomePage() {
             {compositionModel.options.artist && <p className="truncate text-sm text-soft">{compositionModel.options.artist}</p>}
           </div>
           <div className="flex items-center gap-2">
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className="px-2 text-sm text-soft hover:text-fg">GitHub</a>
             <Button variant="secondary" onClick={() => setIsTimelineOpen(true)}>Open Editor</Button>
             <Button variant="secondary" onClick={enterFullscreen} aria-label="Expand to fullscreen">Fullscreen</Button>
             <Button aria-label="Export video" onClick={() => { audioRef.current?.pause(); setIsPreviewExportOpen(true); }}>Export video</Button>

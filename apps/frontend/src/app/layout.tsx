@@ -2,7 +2,7 @@ import "../styles/globals.css";
 
 export const metadata = {
   title: "Lyrics Video",
-  description: "Personal solo-maintained web app",
+  description: "Turn a song, its cover art and its lyrics into an animated lyric video.",
 };
 
 export default function RootLayout({

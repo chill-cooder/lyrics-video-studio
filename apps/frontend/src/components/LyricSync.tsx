@@ -17,6 +17,8 @@ import {
   parsePDF,
   type LyricLine,
 } from "../lib/lyrics";
+import { isOwner, OWNER_ONLY } from "../lib/ownerAccess";
+import OwnerOnlyNotice from "./OwnerOnlyNotice";
 
 interface LyricSyncProps {
   onMetadata?: (data:{title?:string;artist?:string})=>void;
@@ -162,6 +164,10 @@ function LyricSync({
     setTranscribeStage("uploading");
     let blobUrl: string | undefined;
     try {
+      if (!await isOwner()) {
+        setTranscribeError(OWNER_ONLY);
+        return;
+      }
       const audioBlob = await (await fetch(src)).blob();
       if (audioBlob.size === 0) {
         setTranscribeError("No audio loaded.");
@@ -352,7 +358,7 @@ function LyricSync({
           Accepts .lrc, .ttml/.xml and .srt with timestamps, .txt/.pdf plain lyrics, or saved .json lyrics with word effects.
         </p>
         {fileError && <p className="mt-2 text-sm text-rose-300" role="alert">{fileError}</p>}
-        {transcribeError && (
+        {transcribeError === OWNER_ONLY ? <OwnerOnlyNotice /> : transcribeError && (
           <p className="mt-2 text-sm text-rose-300" role="alert">
             {transcribeError}
           </p>

@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { errorResponse, requireStudioAccess } from "./lib/server/security";
+import { errorResponse, isPublicStudio, requireStudioAccess } from "./lib/server/security";
 
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // Blob's signed completion webhook cannot send browser Basic credentials.
   // The route itself authenticates token issuance and lets the SDK verify callbacks.
   if (path === "/api/blob-upload") return NextResponse.next();
+  // These two only check the login, so they must answer without one.
+  if (path === "/api/login" || path === "/api/access") return NextResponse.next();
+  // A public studio opens the editor and its own files. Everything else,
+  // including every other API and the developer pages, still needs the owner.
+  if (isPublicStudio() && ["GET", "HEAD"].includes(req.method) &&
+      (path === "/" || path.startsWith("/fonts/") || path.startsWith("/licenses/"))) return NextResponse.next();
   // Temporary, opt-in local page access for the embedded proof browser.
   // Never apply this exception to processing APIs or non-loopback hosts.
   const localProofPage = process.env.STUDIO_LOCAL_PROOF_NO_LOGIN === "1" &&

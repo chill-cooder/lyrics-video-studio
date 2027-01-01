@@ -246,6 +246,43 @@ test("proxy requires login and only exposes known API routes", async () => {
   }
 });
 
+test("a public studio opens the editor but keeps every private feature locked", async () => {
+  const { NextRequest } = require("next/server");
+  const { proxy } = await load("src/proxy.ts");
+  const open = (path, init) => proxy(new NextRequest("https://studio.example" + path, init));
+  const passes = response => response.headers.get("x-middleware-next") === "1";
+  const headers = { authorization: `Basic ${Buffer.from(`studio:${PASSWORD}`).toString("base64")}` };
+  const locked = ["/api/exports", "/api/exports/db7c4a2a-0787-4bbc-8745-e9af99a5dfb5/download", "/api/transcribe", "/ambient-proof", "/beat-proof", "/dev/ambient-lab", "/dev-posters/cover.jpg"];
+  assert.equal(open("/").status, 401, "private unless STUDIO_PUBLIC is set");
+  assert.match(open("/").headers.get("www-authenticate"), /Basic/);
+  for (const value of ["", "0", "true"]) { process.env.STUDIO_PUBLIC = value; assert.equal(open("/").status, 401, value); }
+  process.env.STUDIO_PUBLIC = "1";
+  try {
+    for (const path of ["/", "/fonts/poppins/OFL.txt", "/licenses/AMLL-AGPL-3.0.txt"]) assert.ok(passes(open(path)), path);
+    assert.equal(open("/", { method: "POST" }).status, 401);
+    for (const path of locked) {
+      const response = open(path);
+      assert.equal(response.status, 401, path);
+      assert.equal(response.headers.get("www-authenticate"), null, "visitors never see a password box");
+      assert.match((await response.json()).error, /only for this site's owner/);
+    }
+    assert.ok(passes(open("/api/exports", { headers })), "the owner keeps full access");
+    const transcribe = await load("src/app/api/transcribe/route.ts", { "@vercel/blob": { del: async () => assert.fail("no side effects") } });
+    assert.equal((await transcribe.POST(request({ audioUrl: URL }, { auth: false }))).status, 401);
+    const upload = await load("src/app/api/blob-upload/route.ts", { "@vercel/blob/client": { handleUpload: async () => assert.fail("no side effects") } });
+    assert.equal((await upload.POST(request({ type: "blob.generate-client-token", payload: { pathname: PATH } }, { auth: false }))).status, 401);
+
+    const login = await load("src/app/api/login/route.ts"), access = await load("src/app/api/access/route.ts");
+    const get = (path, auth) => request(undefined, { method: "GET", path, auth });
+    assert.ok(passes(open("/api/login")) && passes(open("/api/access")));
+    assert.match(login.GET(get("/api/login", false)).headers.get("www-authenticate"), /Basic/);
+    const signedIn = login.GET(get("/api/login", true));
+    assert.equal(signedIn.status, 303); assert.equal(signedIn.headers.get("location"), "/");
+    assert.deepEqual(await access.GET(get("/api/access", false)).json(), { owner: false });
+    assert.deepEqual(await access.GET(get("/api/access", true)).json(), { owner: true });
+  } finally { delete process.env.STUDIO_PUBLIC; }
+});
+
 test("cloud export routes reject unauthorized and cross-origin requests before cloud side effects", async () => {
   let effects = 0;
   const cloud = Object.fromEntries(['createCloudExport','recentCloudExport','cancelCloudExport','publicJob','refreshCloudExport','startCloudExport','cloudDownload'].map(name=>[name,async()=>{effects++;return {id:'test'};}]));

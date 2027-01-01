@@ -11,6 +11,8 @@ import {Segmented} from './ui/segmented';
 import {Select} from './ui/select';
 import {encodeCloudExportRequest} from '../lib/cloudExportPayload';
 import {exportSizeLimitMB} from '../lib/exportVideo';
+import {OWNER_ONLY} from '../lib/ownerAccess';
+import OwnerOnlyNotice from './OwnerOnlyNotice';
 type Job={id:string;status:string;stage:string;completed:number;frames:number;fps?:number;elapsed?:number;eta?:number;error?:string;outputBytes?:number;filename:string;savedTo?:string|null;kickCount?:number;settings:any;report?:any;execution?:{mode:string;rendererSourceSHA256:string}};
 const duration=(n:number)=>!Number.isFinite(n)?'measuring':n<60?`${Math.ceil(n)}s`:`${Math.floor(Math.ceil(n)/60)}m ${Math.ceil(n)%60}s`;
 async function call(path='',init:RequestInit={}){const response=await fetch('/api/exports'+path,{...init,cache:'no-store'});if(!response.ok){let message=`Export service returned HTTP ${response.status}`;try{message=(await response.json()).error||message;}catch{}throw Error(message);}return response;}
@@ -19,35 +21,38 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
   const [execution,setExecution]=useState('colab'),[rendererVersion,setRendererVersion]=useState('legacy');
   const [draft,setDraft]=useState(false);
   const [range,setRange]=useState('full'),[start,setStart]=useState(source.currentTime),[end,setEnd]=useState(source.duration),[filename,setFilename]=useState(exportFilename(source.name,'2k',60));
-  const [job,setJob]=useState<Job|null>(null),[busy,setBusy]=useState(false),[stage,setStage]=useState(''),[error,setError]=useState(''),[ready,setReady]=useState(false),[sampleRate,setSampleRate]=useState<number|null>(null);
+  const [job,setJob]=useState<Job|null>(null),[busy,setBusy]=useState(false),[stage,setStage]=useState(''),[error,setError]=useState(''),[ready,setReady]=useState(false),[lastSpeed,setLastSpeed]=useState<number|null>(null);
   const [connectionError,setConnectionError]=useState('');
-  const upload=useRef<AbortController|null>(null),mounted=useRef(true),downloaded=useRef('');
+  const upload=useRef<AbortController|null>(null),mounted=useRef(true),watched=useRef('');
   const active=busy||Boolean(job&&EXPORT_ACTIVE.includes(job.status)),field='glass-field mt-1 w-full px-3 py-2',locked=active||Boolean(job),pick='mt-1 w-full';
   const block=previewExportBlock(source),selectedStart=range==='full'?0:Math.max(0,start);
   const seconds=job?job.settings.seconds:range==='full'?source.duration:range==='selection'?Math.min(source.duration,end)-selectedStart:Math.min(Number(range),source.duration-selectedStart);
   const resolvedMode=execution==='cpu'?'cpu':'gpu';
-  const cacheKey=`hevc-cloud-sample-v2-${preset}-${fps}-${depth}-${quality}-${resolvedMode}-${rendererVersion}`;
+  const cacheKey=`hevc-cloud-speed-${preset}-${fps}-${depth}-${quality}-${resolvedMode}-${rendererVersion}`;
   const refresh=async(id?:string)=>{const result=await(await call(id?'/'+id:'')).json();const current=id?result:result.job;if(mounted.current){if(!id){setRendererVersion(result.rendererSourceSHA256||'legacy');}setJob(current);setReady(true);if(current){localStorage.setItem('hevc-cloud-job',current.id);const p=current.settings;setDraft(Boolean(p.draft));setPreset(p.preset);setFps(p.fps);setDepth(p.depth);setQuality(p.quality);setExecution(p.requestedExecution||current.execution?.mode||'auto');setStart(p.start);setEnd(p.start+p.seconds);setRange(p.start===0&&p.duration-p.seconds<1/p.fps?'full':'selection');setFilename(current.filename);}}return current;};
   useEffect(()=>{mounted.current=true;void refresh().catch(e=>{if(mounted.current){setError(e.message);setReady(true);}});return()=>{mounted.current=false;};},[]);
   useEffect(()=>{onLock(active);return()=>onLock(false);},[active,onLock]);
-  useEffect(()=>{const cached=Number(localStorage.getItem(cacheKey));setSampleRate(Number.isFinite(cached)&&cached>0?cached:null);},[cacheKey]);
+  useEffect(()=>{const cached=Number(localStorage.getItem(cacheKey));setLastSpeed(Number.isFinite(cached)&&cached>0?cached:null);},[cacheKey]);
   useEffect(()=>{
     if(!job||!EXPORT_ACTIVE.includes(job.status))return;
+    watched.current=job.id;
     const poller=createExportStatusPoller(async()=>await(await call('/'+job.id)).json(),next=>{if(mounted.current)setJob(next);},message=>{if(mounted.current)setConnectionError(message);});
     const timer=setInterval(()=>void poller.poll(),7000);void poller.poll();return()=>{poller.stop();clearInterval(timer);};
   },[job?.id,job?.status]);
   const download=(current=job)=>{if(!current)return;const anchor=document.createElement('a');anchor.href='/api/exports/'+current.id+'/download';anchor.download=current.filename;document.body.append(anchor);anchor.click();anchor.remove();};
   useEffect(()=>{
     if(job?.status!=='complete')return;
-    if(job.settings.seconds<=5.05&&job.report?.fps&&job.execution){const key=`hevc-cloud-sample-v2-${job.settings.preset}-${job.settings.fps}-${job.settings.depth}-${job.settings.quality}-${job.execution.mode}-${job.execution.rendererSourceSHA256}`;localStorage.setItem(key,String(job.report.fps));if(key===cacheKey)setSampleRate(job.report.fps);}
-    if(!job.savedTo&&downloaded.current!==job.id&&localStorage.getItem('hevc-cloud-downloaded')!==job.id){downloaded.current=job.id;localStorage.setItem('hevc-cloud-downloaded',job.id);download(job);}
+    if(job.report?.fps&&job.execution){const key=`hevc-cloud-speed-${job.settings.preset}-${job.settings.fps}-${job.settings.depth}-${job.settings.quality}-${job.execution.mode}-${job.execution.rendererSourceSHA256}`;localStorage.setItem(key,String(job.report.fps));if(key===cacheKey)setLastSpeed(job.report.fps);}
+    // Only a video that finished while this window was open downloads by itself.
+    // An older one waits for its Download button.
+    if(!job.savedTo&&watched.current===job.id){watched.current='';download(job);}
   },[job?.status,job?.id]);
   useEffect(()=>{if(!active)return;const stop=(e:KeyboardEvent)=>{if(e.target instanceof Element&&e.target.closest('[role="dialog"]'))return;e.stopImmediatePropagation();};window.addEventListener('keydown',stop,true);return()=>window.removeEventListener('keydown',stop,true);},[active]);
-  const begin=async(sample=false)=>{
+  const begin=async()=>{
     setError('');setBusy(true);upload.current=new AbortController();
     try{
       const id=job?.status==='uploading'?job.id:crypto.randomUUID();localStorage.setItem('hevc-cloud-job',id);setStage('Freezing project and stored beat analysis');
-      const snapshot={...(draft?{renderMode:'draft'}:{}),...snapshotPreviewExport(source,{preset,fps,depth,start:sample?source.currentTime:selectedStart,seconds:sample?Math.min(5,source.duration-source.currentTime):seconds}),quality,filename,execution:job?.status==='uploading'?(job.settings.requestedExecution??undefined):execution};
+      const snapshot={...(draft?{renderMode:'draft'}:{}),...snapshotPreviewExport(source,{preset,fps,depth,start:selectedStart,seconds}),quality,filename,execution:job?.status==='uploading'?(job.settings.requestedExecution??undefined):execution};
       if(draft && snapshot.composition) snapshot.composition.config.elements.maxCount=Math.min(45,snapshot.composition.config.elements.maxCount);
       const payload=await encodeCloudExportRequest({id,snapshot});
       const created=await(await call('',{method:'POST',headers:payload.headers,body:payload.body,signal:upload.current.signal})).json();setJob(created.job);
@@ -80,17 +85,18 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
       {range==='selection'&&<label>End (seconds)<input aria-label="Export end time" className={field} type="number" min={start} max={source.duration} step={.1} value={end} onChange={e=>setEnd(Number(e.target.value))}/></label>}
       <label className="sm:col-span-2">File name<input aria-label="Export file name" className={field} value={filename} onChange={e=>setFilename(e.target.value)}/></label>
     </fieldset>
-    <p className="mt-3 text-white/75">{Math.max(0,seconds).toFixed(2)} seconds · {Math.max(0,Math.floor(seconds*fps))} frames. {sampleRate?`Estimated export time: ${duration(seconds*fps/sampleRate)} from your 5-second sample; queue time is additional.`:'Export the 5-second sample to get a time estimate for these settings.'}</p>
+    <p className="mt-3 text-white/75">{Math.max(0,seconds).toFixed(2)} seconds · {Math.max(0,Math.floor(seconds*fps))} frames. {lastSpeed?`Estimated export time: ${duration(seconds*fps/lastSpeed)}, based on your last export with these settings. Queue time is extra.`:''}</p>
     <p className="mt-2 text-white/75">File size: up to {exportSizeLimitMB({preset,fps,depth,quality},Math.max(0,seconds))} MB at this quality.</p>
     <p className="mt-2 text-white/75">{job?.kickCount??source.analysis?.bands.kick.hits.length??0} saved kick hits from your beat analysis are used.</p>
     {block&&!job&&<p role="status" className="mt-3 text-amber-200">{block}</p>}
-    {error&&<p role="alert" className="my-3 rounded bg-red-900/30 p-3 text-red-100">{error}</p>}
+    {error===OWNER_ONLY&&<OwnerOnlyNotice/>}
+    {error&&error!==OWNER_ONLY&&<p role="alert" className="my-3 rounded bg-red-900/30 p-3 text-red-100">{error}</p>}
     {connectionError&&<p role="status" className="my-3 rounded bg-amber-900/30 p-3 text-amber-100">{connectionError}</p>}
     {(job||stage)&&<div role="status" className="my-4"><p>{stage||job?.stage}</p>{job&&<><progress className="w-full" value={job.completed} max={job.frames}/><p>{Math.round(100*job.completed/Math.max(1,job.frames))}% · {job.completed}/{job.frames} frames · {job.fps?.toFixed(2)||'—'} fps · elapsed {duration(job.elapsed||0)} · ETA {job.eta==null?'measuring / queue unknown':duration(job.eta)}</p></>}</div>}
-    {job?.status==='complete'&&<p className="my-3 text-emerald-100">Ready: HEVC {job.settings.depth===10?'Main10':'Main'}{job.report?.format?.level?` L${(job.report.format.level/30).toFixed(1)}`:''} · {job.settings.width}×{job.settings.height} · {job.settings.fps} fps · {((job.outputBytes||0)/1e6).toFixed(2)} MB · {((job.outputBytes||0)*8/job.settings.seconds/1e6).toFixed(2)} Mbps total average · {duration(job.settings.seconds)}.{job.savedTo?` Saved to ${job.savedTo}`:' Download starts automatically where allowed.'}</p>}
+    {job?.status==='complete'&&<p className="my-3 text-emerald-100">Ready: HEVC {job.settings.depth===10?'Main10':'Main'}{job.report?.format?.level?` L${(job.report.format.level/30).toFixed(1)}`:''} · {job.settings.width}×{job.settings.height} · {job.settings.fps} fps · {((job.outputBytes||0)/1e6).toFixed(2)} MB · {((job.outputBytes||0)*8/job.settings.seconds/1e6).toFixed(2)} Mbps total average · {duration(job.settings.seconds)}.{job.savedTo?` Saved to ${job.savedTo}`:' Use Download MP4 if it has not started by itself.'}</p>}
     {job?.error&&<p role="alert" className="my-3 text-red-100">{job.error}</p>}
     <div className="mt-4 flex flex-wrap gap-2">
-      {!job&&!active&&<><Button disabled={!ready||Boolean(block)||seconds<=0} onClick={()=>void begin()}>Export MP4</Button><Button disabled={!ready||Boolean(block)||source.currentTime>=source.duration} variant="secondary" onClick={()=>void begin(true)}>Export 5-second speed sample</Button></>}
+      {!job&&!active&&<Button disabled={!ready||error===OWNER_ONLY||Boolean(block)||seconds<=0} onClick={()=>void begin()}>Export MP4</Button>}
       {active&&<Button variant="danger" onClick={()=>void cancel()} disabled={job?.status==='cancelling'}>Cancel export</Button>}
       {job?.status==='uploading'&&!busy&&<Button onClick={()=>void begin()}>Resume upload</Button>}
       {job?.status==='complete'&&!job.savedTo&&<><Button onClick={()=>download()}>Download MP4</Button><Button variant="secondary" onClick={()=>window.open('/api/exports/'+job.id+'/download?direct','_blank','noopener')}>Open direct link</Button></>}

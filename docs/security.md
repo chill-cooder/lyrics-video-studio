@@ -27,6 +27,11 @@ local development:
 Generate passwords with a password manager or `openssl rand -hex 32`. Never
 prefix these names with `NEXT_PUBLIC_`.
 
+`STUDIO_PUBLIC=1` opens only the editor page and its fonts and license files
+without a login. Every API route, proof page and developer page still requires the
+password. `/api/login` opens the password box, and `/api/access` reports only
+whether the current visitor is the owner. Any other value keeps the site private.
+
 Beat detection runs in the browser and sends nothing to a server. Unknown API
 paths return 404, and production `/dev/` pages are unavailable.
 

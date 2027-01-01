@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { OWNER_ONLY } from "../ownerAccess.ts";
 
 export class RequestError extends Error {
   status: number;
@@ -20,6 +21,9 @@ function equalSecret(actual: string, expected: string): boolean {
     createHash("sha256").update(expected).digest(),
   );
 }
+
+/** Opt-in: anyone may open the editor, while every API still needs the owner. */
+export const isPublicStudio = () => process.env.STUDIO_PUBLIC === "1";
 
 /** Shared operator login for this personal studio. No development bypass. */
 export function requireStudioAccess(req: Request): Response | null {
@@ -43,8 +47,11 @@ export function requireStudioAccess(req: Request): Response | null {
   const credentials = match && header.length <= 4096
     ? Buffer.from(match[1], "base64").toString("utf8") : "";
   if (!equalSecret(credentials, `${user}:${password}`)) {
-    const response = errorResponse(401, "Studio sign-in required.");
-    response.headers.set("WWW-Authenticate", 'Basic realm="Lyrics Video", charset="UTF-8"');
+    // On a public studio only the sign-in link may open the browser's password
+    // box. Visitors who press a locked button get a message instead.
+    const quiet = isPublicStudio() && requestUrl.pathname !== "/api/login";
+    const response = errorResponse(401, quiet ? OWNER_ONLY : "Studio sign-in required.");
+    if (!quiet) response.headers.set("WWW-Authenticate", 'Basic realm="Lyrics Video", charset="UTF-8"');
     return response;
   }
   // Basic credentials are ambient browser credentials, so protect writes
