@@ -19,7 +19,7 @@ Each song is split into four bands: kick (40–150 Hz), mid (120–2000 Hz), sna
 
 This replaced a Python service built on librosa. On three commercial songs, tempo matched and all 15,890 of the service's hits were found at the same times, with one extra kick.
 
-A two-minute song took about 14 seconds on a desktop PC.
+A two-minute song took about 14 seconds on a desktop PC. Songs can be up to 30 minutes long, because the whole song is unpacked in memory.
 
 ## Changing it
 

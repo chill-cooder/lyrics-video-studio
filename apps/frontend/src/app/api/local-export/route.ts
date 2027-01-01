@@ -12,7 +12,7 @@ export async function POST(req:Request) {
   const denied=refuse(req);if(denied)return denied;
   try{
     const form=await req.formData(),audio=form.get('audio'),poster=form.get('poster'),snapshot=form.get('snapshot');
-    if(!(audio instanceof Blob)||!(poster instanceof Blob)||!(snapshot instanceof Blob)||snapshot.size>32*1024*1024)throw new RequestError(400,'The export request is incomplete.');
+    if(!(audio instanceof Blob)||!(poster instanceof Blob)||!(snapshot instanceof Blob)||snapshot.size>64*1024*1024)throw new RequestError(400,'The export request is incomplete.');
     return reply({job:await startLocalExport(String(form.get('id')),JSON.parse(await snapshot.text()),audio,poster)},201);
   }catch(error){return errorResponse(error instanceof RequestError?error.status:400,error instanceof RequestError?error.message:'The export could not be prepared on this computer.');}
 }

@@ -34,7 +34,7 @@ npm run dev
 
 Open <http://localhost:3000>, then add a song, a cover and lyrics. Editing and preview need no accounts or keys, and localhost needs no login.
 
-Songs can be MP3, WAV, M4A or OGG, up to 50 MB and 10 minutes.
+Songs can be MP3, WAV, M4A or OGG, up to 300 MB and 30 minutes. Cloud exports stop at 50 MB and 10 minutes, and automatic transcription at 25 MB.
 
 ## Exporting a video
 

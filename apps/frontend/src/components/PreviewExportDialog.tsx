@@ -12,6 +12,7 @@ import {Select} from './ui/select';
 import {encodeCloudExportRequest} from '../lib/cloudExportPayload';
 import {exportSizeLimitMB} from '../lib/exportVideo';
 import {OWNER_ONLY} from '../lib/ownerAccess';
+import {CLOUD_AUDIO_BYTES,CLOUD_AUDIO_SECONDS,CLOUD_SONG_LIMIT} from '../lib/audioLimits';
 import ExportAtHome from './ExportAtHome';
 type Job={id:string;status:string;stage:string;completed:number;frames:number;fps?:number;elapsed?:number;eta?:number;error?:string;outputBytes?:number;filename:string;savedTo?:string|null;kickCount?:number;settings:any;report?:any;execution?:{mode:string;rendererSourceSHA256:string}};
 const duration=(n:number)=>!Number.isFinite(n)?'measuring':n>=3600?`${Math.floor(n/3600)}h ${Math.floor(n%3600/60)}m`:n<60?`${Math.ceil(n)}s`:`${Math.floor(Math.ceil(n)/60)}m ${Math.ceil(n)%60}s`;
@@ -81,6 +82,7 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
         form.set('id',id);form.set('snapshot',new Blob([JSON.stringify(snapshot)]));form.set('audio',await file(source.audioUrl!));form.set('poster',await file(source.posterUrl!));
         setStage('Starting the renderer');setJob((await local({method:'POST',body:form,signal:upload.current.signal})).job);return;
       }
+      if(source.audioDuration>CLOUD_AUDIO_SECONDS||(await(await fetch(source.audioUrl!)).blob()).size>CLOUD_AUDIO_BYTES)throw Error(CLOUD_SONG_LIMIT);
       const payload=await encodeCloudExportRequest({id,snapshot});
       const created=await(await call('',{method:'POST',headers:payload.headers,body:payload.body,signal:upload.current.signal})).json();setJob(created.job);
       for(const [slot,url] of [['audio',source.audioUrl],['poster',source.posterUrl]] as const){if(created.uploads[slot].alreadyUploaded)continue;setStage('Uploading '+slot+' privately');await uploadCloudAsset(url!,created.uploads[slot],upload.current.signal,percent=>{if(mounted.current)setStage(`Uploading ${slot}: ${percent}%`);});}

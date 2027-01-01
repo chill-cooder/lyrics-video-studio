@@ -5,6 +5,7 @@ import {assetLinks,EXPORT_TABLE,exportStore,storedJob,updateJob,uploadTickets,re
 import {cloudSnapshot,EXPORT_ACTIVE,EXPORT_TERMINAL,parseCloudProgress,exportFilename} from '../cloudExportPolicy';
 import {RequestError,readBoundedBody} from './security';
 import {canStartColabHelper,startColabHelper} from './colabHelper';
+import {CLOUD_AUDIO_SECONDS,CLOUD_SONG_LIMIT} from '../audioLimits';
 import rendererSource from './cloudWorkerSource.json';
 import {resolveCloudExecution} from './cloudExecution';
 
@@ -24,7 +25,7 @@ export function publicJob(row:any) {
     savedTo:row.progress?.savedTo||null,filename:p.filename||exportFilename(p.name,p.preset,p.fps),experimental:true,execution:row.progress?.execution||null,report:row.report?{encoder:row.report.encoder,gpu:row.report.gpu,execution:row.report.execution,format:row.report.format,encoderDevice:row.report.encoderDevice,seconds:row.report.seconds,stageMsPerFrame:row.report.stageMsPerFrame,gpuUsage:row.report.gpuUsage,memory:row.report.memory,validation:row.report.validation,fps:row.report.fps,elapsed:row.report.elapsed}:null};
 }
 export async function createCloudExport(input:any) {
-  const id=exportId(input.id),snapshot=cloudSnapshot(input.snapshot);if(snapshot.execution!=='colab')api();
+  const id=exportId(input.id),snapshot=cloudSnapshot(input.snapshot);if(snapshot.audioDuration>CLOUD_AUDIO_SECONDS)throw new RequestError(400,CLOUD_SONG_LIMIT);if(snapshot.execution!=='colab')api();
   const store=exportStore();const existing=await store.from(EXPORT_TABLE).select('*').eq('id',id).maybeSingle();
   if(existing.error)throw new RequestError(503,'Cloud export queue is unavailable.');
   if(existing.data){if(digest(existing.data.snapshot)!==digest(snapshot)){

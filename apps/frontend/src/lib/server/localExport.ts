@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {cloudSnapshot,EXPORT_UUID} from '../cloudExportPolicy';
 import {exportVideo} from '../exportVideo';
+import {MAX_AUDIO_BYTES} from '../audioLimits';
 import {RequestError} from './security';
 
 const LOOPBACK=['localhost','127.0.0.1','[::1]'];
@@ -30,7 +31,7 @@ async function freeName(folder:string,filename:string) {
 export async function startLocalExport(id:string,input:any,audio:Blob,poster:Blob) {
   if(!EXPORT_UUID.test(id))throw new RequestError(400,'Invalid export job.');
   if(busy())throw new RequestError(409,'Another export is running on this computer. Wait for it or cancel it first.');
-  if(!audio.size||audio.size>50*1024*1024||!poster.size||poster.size>20*1024*1024)throw new RequestError(400,'The song or cover is missing or too large.');
+  if(!audio.size||audio.size>MAX_AUDIO_BYTES||!poster.size||poster.size>20*1024*1024)throw new RequestError(400,'The song or cover is missing or too large.');
   let p:any;try{p=cloudSnapshot({...input,execution:undefined});}catch(error){throw new RequestError(400,(error as Error).message);}
   const job:any={id,status:'running',stage:'Starting',completed:0,frames:p.frames,filename:p.filename,savedTo:null,kickCount:p.analysis.bands.kick.hits.length,
     settings:{preset:p.preset,width:p.width,height:p.height,fps:p.fps,depth:p.depth,quality:p.quality,seconds:p.seconds,start:p.start,duration:p.duration,draft:p.renderMode==='draft',name:p.name,requestedExecution:'local'},execution:{mode:'local',rendererSourceSHA256:'local'}};

@@ -82,7 +82,7 @@ test('only one song is analyzed at a time, and cancelling stops the worker',asyn
 
 test('unreadable, overlong, unsupported and failed songs explain themselves and release the importer',async()=>{
   decoded=Error('bad');await assert.rejects(importer.analyzeAudioFile(song('broken')),/Could not read this audio/);
-  decoded=audio(601);await assert.rejects(importer.analyzeAudioFile(song('long')),/10 minutes/);
+  decoded=audio(1801);await assert.rejects(importer.analyzeAudioFile(song('long')),/30 minutes/);
   await assert.rejects(importer.analyzeAudioFile(song('text','notes.txt')),/MP3, WAV, M4A, or OGG/);
   decoded=audio();respond=worker=>worker.onmessage({data:{error:'Analysis broke.'}});
   await assert.rejects(importer.analyzeAudioFile(song('worker')),/Analysis broke/);

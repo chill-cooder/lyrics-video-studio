@@ -1,0 +1,25 @@
+name: Long song
+# Slow, so it runs only when started by hand or for changes to song limits.
+on:
+  workflow_dispatch:
+  push:
+    branches: [long-songs]
+
+permissions:
+  contents: read
+
+jobs:
+  long-song:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPORT_BROWSER_ARGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+        working-directory: apps/frontend
+      - run: node --no-warnings apps/renderer/tests/long-song.mjs

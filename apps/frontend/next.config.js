@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // Exporting on this computer sends the song and cover to the local server.
-  experimental: { proxyClientMaxBodySize: "110mb" },
+  experimental: { proxyClientMaxBodySize: "400mb" },
 };
 
 export default nextConfig;

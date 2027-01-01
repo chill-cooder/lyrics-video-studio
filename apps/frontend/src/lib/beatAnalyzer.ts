@@ -1,10 +1,9 @@
 "use client";
 
 import type { BeatAnalysis } from "../hooks/useBeatSync";
+import { MAX_AUDIO_SECONDS } from "./audioLimits";
 
 const SAMPLE_RATE = 44100;
-/** Decoded audio is held in memory, so very long files are refused. */
-export const MAX_AUDIO_SECONDS = 600;
 
 async function decode(file: File): Promise<Float32Array> {
   let audio: AudioBuffer;
@@ -14,7 +13,7 @@ async function decode(file: File): Promise<Float32Array> {
   } catch {
     throw new Error("Could not read this audio. The file may be damaged or unsupported.");
   }
-  if (audio.duration > MAX_AUDIO_SECONDS) throw new Error("This song is too long. Choose one of 10 minutes or less.");
+  if (audio.duration > MAX_AUDIO_SECONDS) throw new Error("This song is too long. Choose one of 30 minutes or less.");
   const mono = new Float32Array(audio.length);
   for (let channel = 0; channel < audio.numberOfChannels; channel++) {
     const data = audio.getChannelData(channel);

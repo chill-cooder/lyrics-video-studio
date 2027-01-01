@@ -3,10 +3,10 @@
 import type { BeatAnalysis } from "../hooks/useBeatSync";
 import { audioFileHash, readAudioAnalysis, storeAudioAnalysis } from "./audioAnalysisCache";
 import { analyzeFile } from "./beatAnalyzer";
+import { MAX_AUDIO_BYTES } from "./audioLimits";
 
 export const ACCEPTED_AUDIO_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/wave", "audio/mp4", "audio/x-m4a", "audio/mp4a-latm", "audio/ogg", "audio/x-ogg"];
 export const ACCEPTED_AUDIO_EXTENSIONS = [".mp3", ".wav", ".m4a", ".ogg"];
-export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 export const AUDIO_ANALYSIS_IN_PROGRESS_MESSAGE = "A song is already being analyzed. Please wait for it to finish.";
 export type AnalysisPhase = "checking" | "analyzing" | "done" | "cancelled" | "error";
 export interface AnalysisProgress { phase: AnalysisPhase; message: string; percent?: number }
@@ -27,7 +27,7 @@ export function isAcceptedAudioFile(file: File): boolean {
 /** The one way a song enters the studio. Everything here runs on this device. */
 export async function analyzeAudioFile(file: File): Promise<AudioAnalysisResult> {
   if (controller) throw new Error(AUDIO_ANALYSIS_IN_PROGRESS_MESSAGE);
-  if (file.size > MAX_AUDIO_BYTES) throw new Error("Audio file is too large (maximum 50 MB). Choose a smaller or lower-bitrate export.");
+  if (file.size > MAX_AUDIO_BYTES) throw new Error("Audio file is too large (maximum 300 MB). Choose a smaller one, such as an MP3.");
   if (!isAcceptedAudioFile(file)) throw new Error("Please choose an MP3, WAV, M4A, or OGG file.");
   const owner = new AbortController(), { signal } = owner;
   controller = owner;
