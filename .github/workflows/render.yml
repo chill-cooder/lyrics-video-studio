@@ -1,7 +1,7 @@
 name: Local render
 on:
   push:
-    branches: [main, local-render]
+    branches: [main]
     paths: ['apps/**', '.github/workflows/render.yml']
   pull_request:
     paths: ['apps/**']
