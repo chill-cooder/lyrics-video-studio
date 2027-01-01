@@ -14,11 +14,19 @@ import {exportSizeLimitMB} from '../lib/exportVideo';
 import {OWNER_ONLY} from '../lib/ownerAccess';
 import ExportAtHome from './ExportAtHome';
 type Job={id:string;status:string;stage:string;completed:number;frames:number;fps?:number;elapsed?:number;eta?:number;error?:string;outputBytes?:number;filename:string;savedTo?:string|null;kickCount?:number;settings:any;report?:any;execution?:{mode:string;rendererSourceSHA256:string}};
-const duration=(n:number)=>!Number.isFinite(n)?'measuring':n<60?`${Math.ceil(n)}s`:`${Math.floor(Math.ceil(n)/60)}m ${Math.ceil(n)%60}s`;
+const duration=(n:number)=>!Number.isFinite(n)?'measuring':n>=3600?`${Math.floor(n/3600)}h ${Math.floor(n%3600/60)}m`:n<60?`${Math.ceil(n)}s`:`${Math.floor(Math.ceil(n)/60)}m ${Math.ceil(n)%60}s`;
 async function call(path='',init:RequestInit={}){const response=await fetch('/api/exports'+path,{...init,cache:'no-store'});if(!response.ok){let message=`Export service returned HTTP ${response.status}`;try{message=(await response.json()).error||message;}catch{}throw Error(message);}return response;}
 type LocalStatus={available:boolean;job:Job|null};
 async function local(init:RequestInit={}){const response=await fetch('/api/local-export',{...init,cache:'no-store'}),value=await response.json().catch(()=>null);if(!response.ok)throw Error(value?.error||`Export service returned HTTP ${response.status}`);return value;}
 const onThisComputer=(job:Job|null)=>job?.execution?.mode==='local';
+function LocalProgress({job}:{job:Job}){
+  if(!EXPORT_ACTIVE.includes(job.status))return <p>Took {duration(job.elapsed||0)}.</p>;
+  const left=job.eta,known=typeof left==='number'&&Number.isFinite(left)&&job.completed>0;
+  return <>
+    <p className="mt-1 text-base font-semibold">{!known?'Estimating the time left…':left<1?'Almost done':`About ${duration(left)} left`}{known&&left>=60?` · finishes around ${new Date(Date.now()+left*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:''}</p>
+    <p className="text-white/70">{Math.round(100*job.completed/Math.max(1,job.frames))}% · {job.completed} of {job.frames} frames · {job.fps?`${job.fps.toFixed(1)} per second · `:''}{duration(job.elapsed||0)} so far</p>
+  </>;
+}
 export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{source:PreviewExportSource;backdrop?:React.ReactNode;onClose:()=>void;onLock:(locked:boolean)=>void}){
   const [preset,setPreset]=useState<keyof typeof CLOUD_PRESETS>('2k'),[fps,setFps]=useState(60),[depth,setDepth]=useState(10),[quality,setQuality]=useState('max');
   const [execution,setExecution]=useState('colab'),[rendererVersion,setRendererVersion]=useState('legacy');
@@ -111,7 +119,7 @@ export default function PreviewExportDialog({source,backdrop,onClose,onLock}:{so
     {block&&!job&&<p role="status" className="mt-3 text-amber-200">{block}</p>}
     {error&&<p role="alert" className="my-3 rounded bg-red-900/30 p-3 text-red-100">{error}</p>}
     {connectionError&&<p role="status" className="my-3 rounded bg-amber-900/30 p-3 text-amber-100">{connectionError}</p>}
-    {(job||stage)&&<div role="status" className="my-4"><p>{stage||job?.stage}</p>{job&&<><progress className="w-full" value={job.completed} max={job.frames}/><p>{Math.round(100*job.completed/Math.max(1,job.frames))}% · {job.completed}/{job.frames} frames · {job.fps?.toFixed(2)||'—'} fps · elapsed {duration(job.elapsed||0)} · ETA {job.eta==null?'measuring / queue unknown':duration(job.eta)}</p></>}</div>}
+    {(job||stage)&&<div role="status" className="my-4"><p>{stage||job?.stage}</p>{job&&<><progress className="w-full" value={job.completed} max={job.frames}/>{onThisComputer(job)?<LocalProgress job={job}/>:<p>{Math.round(100*job.completed/Math.max(1,job.frames))}% · {job.completed}/{job.frames} frames · {job.fps?.toFixed(2)||'—'} fps · elapsed {duration(job.elapsed||0)} · ETA {job.eta==null?'measuring / queue unknown':duration(job.eta)}</p>}</>}</div>}
     {job?.status==='complete'&&<p className="my-3 text-emerald-100">Ready: HEVC {job.settings.depth===10?'Main10':'Main'}{job.report?.format?.level?` L${(job.report.format.level/30).toFixed(1)}`:''} · {job.settings.width}×{job.settings.height} · {job.settings.fps} fps · {((job.outputBytes||0)/1e6).toFixed(2)} MB · {((job.outputBytes||0)*8/job.settings.seconds/1e6).toFixed(2)} Mbps total average · {duration(job.settings.seconds)}.{job.savedTo?` Saved to ${job.savedTo}`:' Use Download MP4 if it has not started by itself.'}</p>}
     {job?.error&&<p role="alert" className="my-3 text-red-100">{job.error}</p>}
     <div className="mt-4 flex flex-wrap gap-2">

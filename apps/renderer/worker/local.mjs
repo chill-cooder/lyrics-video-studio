@@ -57,12 +57,14 @@ export async function renderLocally({folder, output, onProgress = () => {}, sign
     await unpackPage(folder);
     // Frames arrive in order. Each request is answered once the encoder has taken
     // the frame, which holds the page back when encoding is the slower half.
-    let next = 0, start;
+    let next = 0, start, told = 0;
     const onFrame = async (number, request) => {
       if (number !== next++) throw Error('A frame arrived out of order');
       for await (const chunk of request) if (!encoder.stdin.write(chunk)) await Promise.race([new Promise(resolve => encoder.stdin.once('drain', resolve)), stopped]);
       const seconds = (performance.now() - start) / 1000;
-      if (next % 15 === 0 || next === p.frames) progress({stage: 'Rendering on this computer', completed: next, fps: next / seconds, eta: (p.frames - next) * seconds / next});
+      // The first frames include warming up, so wait a moment before estimating.
+      if (seconds < 3 || (seconds - told < 1 && next < p.frames)) return;
+      told = seconds; progress({stage: 'Rendering on this computer', completed: next, fps: next / seconds, eta: (p.frames - next) * seconds / next});
     };
     server = await serveJob({folder, runtime: path.join(folder, 'runtime'), project: p, onFrame});
     progress({stage: 'Reading the song and artwork'});
